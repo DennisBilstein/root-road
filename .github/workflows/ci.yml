@@ -23,6 +23,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Der Build rendert Seiten mit Playwright vor und braucht den Browser deshalb schon hier.
+      - run: npx playwright install --with-deps chromium
       # Generierte Dateien müssen zum Stand der Quellen passen: nach dem Build darf sich nichts ändern.
       # content/quality trägt Zeitstempel (updatedAt/generatedAt) und wird deshalb ausgenommen.
       - name: Build und Konsistenzprüfung
@@ -31,7 +33,6 @@ jobs:
           git diff --exit-code --stat -- assets content ':(exclude)content/quality'
       - run: npm run scan:secrets
       - run: npm run audit:learning
-      - run: npx playwright install --with-deps chromium
       - run: npm test
       - name: Testbericht sichern
         if: failure()

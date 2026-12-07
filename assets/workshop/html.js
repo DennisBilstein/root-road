@@ -1,6 +1,7 @@
 /* Werkstattaufgaben der Spur html (Original Root Road). Wird erst geladen, wenn die Spur in der Werkstatt geöffnet wird. */
 (function(){
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
+var VH='Begleitaufgabe zum Video „HTML Tutorial - Website Crash Course for Beginners“ (freeCodeCamp)';
 var tasks=[
   {id:'html-w1',modules:['html-m2'],level:'schwer',type:'write',language:'html',rows:18,
     title:'Zugängliches Anmeldeformular',
@@ -251,7 +252,91 @@ var tasks=[
     ],
     solution:L('<form method="post" action="/versand">','  <label for="name">Name</label>','  <input id="name" name="name" autocomplete="name" required>','  <label for="zip">Postleitzahl</label>','  <input type="text" id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" required>','  <label for="phone">Telefon (optional)</label>','  <input type="tel" id="phone" name="phone" autocomplete="tel">','  <button type="submit">Weiter</button>','</form>'),
     hint:'Eine Postleitzahl besteht aus Ziffern, ist aber keine Zahl, mit der man rechnet. Trenne die Art der Tastatur vom Datentyp.',
-    why:'type="number" behandelt den Wert als Menge. Je nach Browser fehlt die Null oder Mausrad und Pfeiltasten verändern die PLZ. type="text" mit inputmode="numeric" zeigt trotzdem die Zifferntastatur. pattern prüft die Länge, autocomplete hilft beim Ausfüllen. Ein optionales Feld darf nicht required sein. Prüfe manuell: Gib 01067 ein und sende ab. Der Wert bleibt mit Null erhalten. Mit 1067 meldet der Browser einen Formatfehler. Auf dem Handy erscheint für die PLZ die Zifferntastatur.'}
+    why:'type="number" behandelt den Wert als Menge. Je nach Browser fehlt die Null oder Mausrad und Pfeiltasten verändern die PLZ. type="text" mit inputmode="numeric" zeigt trotzdem die Zifferntastatur. pattern prüft die Länge, autocomplete hilft beim Ausfüllen. Ein optionales Feld darf nicht required sein. Prüfe manuell: Gib 01067 ein und sende ab. Der Wert bleibt mit Null erhalten. Mit 1067 meldet der Browser einen Formatfehler. Auf dem Handy erscheint für die PLZ die Zifferntastatur.'},
+  {id:'html-v1',modules:['html-m1'],lesson:'html-m1-l1',level:'leicht',type:'write',language:'html',rows:14,
+    title:'Grundgerüst für den Werkzeugkasten',
+    text:'Die Seite „Werkzeugkasten“ zeigt im Browser zwar Text, aber ihr fehlt das Gerüst: Der Titel steht im body, und die Texte haben kein Element. '+VH+', Abschnitt ab 04:27.',
+    details:['Beginne mit <!doctype html> und setze lang="de" an <html>.','Lege einen <head> an mit <meta charset="utf-8"> und <title>Werkzeugkasten</title>. Im body darf kein <title> mehr stehen.','Im body: „Mein Werkzeugkasten“ als <h1>, der zweite Satz als <p>.'],
+    starter:L('<html>','<body>','  <title>Werkzeugkasten</title>','  Mein Werkzeugkasten','  Hier sammle ich Werkzeuge für HTML.','</body>','</html>'),
+    rules:[
+      need('<!doctype html> ganz am Anfang',/^\s*<!doctype\s+html\s*>/i),
+      need('<html lang="de">',/<html\b[^>]*\slang\s*=\s*["']de["'][^>]*>/i,/<html\b/i),
+      need('<head> mit Zeichensatz und Titel Werkzeugkasten',/<head\s*>(?=(?:(?!<\/head>)[\s\S])*<meta\s+charset\s*=\s*["']?utf-8["']?\s*\/?>)(?=(?:(?!<\/head>)[\s\S])*<title\s*>\s*Werkzeugkasten\s*<\/title>)[\s\S]*?<\/head>/i,/<html\b/i),
+      need('<h1>Mein Werkzeugkasten</h1> am Anfang des body',/<body\b[^>]*>\s*<h1\b[^>]*>\s*Mein Werkzeugkasten\s*<\/h1>/i,/<body\b/i),
+      need('Der zweite Satz als Absatz',/<\/h1>\s*<p\b[^>]*>\s*Hier sammle ich Werkzeuge für HTML\.\s*<\/p>/i,/Hier sammle/i),
+      bad(/(?<=<body\b[\s\S]*)<title\b/i,'<title> gehört in den <head>. Im body zeigt der Browser ihn nicht als Tabtitel an.'),
+      bad(/^[ \t]*(?:Mein Werkzeugkasten|Hier sammle ich Werkzeuge für HTML\.)[ \t]*$/im,'Text direkt im body hat keine Bedeutung. Pack ihn in eine Überschrift oder einen Absatz.')
+    ],
+    solution:L('<!doctype html>','<html lang="de">','<head>','  <meta charset="utf-8">','  <title>Werkzeugkasten</title>','</head>','<body>','  <h1>Mein Werkzeugkasten</h1>','  <p>Hier sammle ich Werkzeuge für HTML.</p>','</body>','</html>'),
+    hint:'Der head beschreibt die Seite (Zeichensatz, Tabtitel), der body enthält, was man sieht. Jeder sichtbare Text steckt in einem Element.',
+    why:'Der doctype schaltet den Standardmodus des Browsers ein. lang="de" steuert Aussprache und Silbentrennung, charset sorgt für richtige Umlaute. Der Browser repariert fehlende Elemente stillschweigend; dass etwas sichtbar ist, beweist also kein richtiges Gerüst. Prüfe manuell: Der Tab zeigt „Werkzeugkasten“, und im Element-Inspektor stehen h1 und p als eigene Knoten im body.'},
+  {id:'html-v2',modules:['html-m1'],lesson:'html-m1-l3',level:'mittel',type:'write',language:'html',rows:8,
+    title:'Logo-Link und E-Mail-Link reparieren',
+    text:'Im Kopf der Seite lädt das Logo nicht, sein Alternativtext sagt nichts über das Linkziel, und der Kontaktlink führt ins Leere. '+VH+', Abschnitte ab 13:10 (Bilder) und 16:00 (Links).',
+    details:['Der konkrete Fehler: Der Bildpfad enthält einen Backslash. In URLs trennt man Ordner mit /: bilder/logo.svg.','Das Logo ist der einzige Inhalt des Links zur Startseite. Sein alt nennt deshalb das Ziel und enthält das Wort „Startseite“.','Der Kontaktlink nutzt mailto:kontakt@werkzeugkasten.example, und als Linktext steht die Adresse selbst.'],
+    starter:L('<header>','  <a href="/"><img src="bilder\\logo.svg" alt="logo" width="160" height="48"></a>','  <a href="kontakt@werkzeugkasten.example">Schreib mir</a>','</header>'),
+    rules:[
+      need('Logo bilder/logo.svg als einziger Inhalt des Links auf /',/<a\b[^>]*\shref\s*=\s*["']\/["'][^>]*>\s*<img\b(?=[^>]*\ssrc\s*=\s*["']bilder\/logo\.svg["'])[^>]*>\s*<\/a>/i,/<img\b/i),
+      need('alt des Logos nennt die Startseite',/<img\b(?=[^>]*logo\.svg)(?=[^>]*\salt\s*=\s*(?:"[^"]*Startseite[^"]*"|'[^']*Startseite[^']*'))[^>]*>/i,/<img\b/i),
+      need('E-Mail-Link mit mailto: und sichtbarer Adresse',/<a\b[^>]*\shref\s*=\s*["']mailto:kontakt@werkzeugkasten\.example["'][^>]*>[^<]*kontakt@werkzeugkasten\.example[^<]*<\/a>/i,/kontakt@/i),
+      bad(/\ssrc\s*=\s*["'][^"']*\\/i,'Ein Backslash trennt keine Ordner in URLs. Schreib bilder/logo.svg.'),
+      bad(/\salt\s*=\s*["']\s*(?:logo|bild|image|grafik)\s*["']/i,'„logo“ sagt nicht, wohin der Link führt. Nenne das Ziel, zum Beispiel „Werkzeugkasten – Startseite“.'),
+      bad(/\shref\s*=\s*["'](?!mailto:)[^"':]*@/i,'Ohne mailto: liest der Browser die Adresse als relativen Pfad und lädt eine Seite, die es nicht gibt.')
+    ],
+    solution:L('<header>','  <a href="/"><img src="bilder/logo.svg" alt="Werkzeugkasten – Startseite" width="160" height="48"></a>','  <a href="mailto:kontakt@werkzeugkasten.example">kontakt@werkzeugkasten.example</a>','</header>'),
+    hint:'Ein Bild, das allein in einem Link steht, liefert den Namen des Links. Frag dich: Was soll ein Screenreader beim Fokus auf diesen Link sagen?',
+    why:'URLs nutzen immer den Schrägstrich, auch wenn Windows im Dateisystem den Backslash zeigt. Der alt-Text eines verlinkten Bildes wird zum Linknamen; „logo“ verrät das Ziel nicht. Ohne mailto: wäre die Adresse ein relativer Pfad. Prüfe manuell: Das Logo erscheint, ein Klick führt zur Startseite, und der Kontaktlink öffnet das E-Mail-Programm mit der Adresse.'},
+  {id:'html-v3',modules:['html-m1'],lesson:'html-m1-l3',level:'leicht',type:'write',language:'html',rows:10,
+    title:'Anleitung als nummerierte Liste',
+    text:'Die drei Schritte zum ersten Projekt stehen in einem Absatz mit Zeilenumbrüchen und getippten Nummern. Mach daraus eine echte geordnete Liste. '+VH+', Abschnitte ab 19:54 und 22:08 (Listen).',
+    details:['Ersetze den Absatz durch eine <ol> mit drei <li>, einen pro Schritt.','Entferne die getippten Nummern und alle <br>. Die Überschrift bleibt.'],
+    starter:L('<h2>Projekt anlegen</h2>','<p>','  1. Ordner werkzeugkasten anlegen<br>','  2. Datei index.html erstellen<br>','  3. Seite im Browser öffnen','</p>'),
+    rules:[
+      need('<ol> mit genau drei <li>',/<ol\b[^>]*>\s*(?:<li\b[^>]*>(?:(?!<\/?li\b)[\s\S])*<\/li>\s*){3}<\/ol>/i,/<p\b|<ul\b|<ol\b/i),
+      need('Alle drei Schritte als Listeneinträge',/<li\b[^>]*>\s*(?:Ordner werkzeugkasten anlegen|Datei index\.html erstellen|Seite im Browser öffnen)\s*<\/li>/i,null,3),
+      need('Überschrift bleibt',/<h2\b[^>]*>\s*Projekt anlegen\s*<\/h2>/i),
+      bad(/<li\b[^>]*>\s*\d+\s*[.)]/i,'<ol> nummeriert selbst. Getippte Nummern erscheinen sonst doppelt.'),
+      bad(/<br\b/i,'Zeilenumbrüche ergeben keine Liste. Jeder Schritt ist ein <li>.'),
+      bad(/<ul\b/i,'Bei einer Anleitung zählt die Reihenfolge. Nimm die geordnete Liste <ol>.')
+    ],
+    solution:L('<h2>Projekt anlegen</h2>','<ol>','  <li>Ordner werkzeugkasten anlegen</li>','  <li>Datei index.html erstellen</li>','  <li>Seite im Browser öffnen</li>','</ol>'),
+    hint:'ul ist für Aufzählungen ohne Reihenfolge, ol für Schritte, deren Reihenfolge zählt.',
+    why:'Eine geordnete Liste kündigt Screenreadern die Anzahl der Schritte an, und die Nummerierung passt sich an, wenn du einen Schritt einfügst. Getippte Nummern müsstest du von Hand nachziehen. Prüfe manuell: Der Browser zeigt 1. bis 3. genau einmal, und nach dem Einfügen eines vierten li zählt er automatisch weiter.'},
+  {id:'html-v4',modules:['html-m1'],lesson:'html-m1-l4',level:'schwer',type:'write',language:'html',rows:16,
+    title:'Feedbackformular, das wirklich prüft',
+    text:'Das Feedbackformular sieht fertig aus, hat aber drei versteckte Fehler: Die Themenauswahl lässt sich ohne Wahl absenden, der Hinweis im Textfeld erscheint nie, und die Checkbox schickt einen nichtssagenden Wert. '+VH+', Abschnitt ab 24:24 (Formulare).',
+    details:['Grenzfall: required am select greift nur, wenn die erste Option ein Platzhalter mit value="" ist. Gib „Bitte wählen“ ein leeres value.','<textarea> kennt kein value-Attribut. Setze den Hinweis „Was hat dir gefallen?“ als placeholder und lass das Feld leer.','Die Checkbox bekommt value="ja" und ein <label for="reply">Antwort per E-Mail</label>.','Die übrigen Labels, IDs, names und der Button bleiben.'],
+    starter:L('<form action="/feedback" method="post">','  <label for="topic">Thema</label>','  <select id="topic" name="topic" required>','    <option>Bitte wählen</option>','    <option value="html">HTML</option>','    <option value="css">CSS</option>','  </select>','  <label for="message">Nachricht</label>','  <textarea id="message" name="message" value="Was hat dir gefallen?"></textarea>','  <input type="checkbox" id="reply" name="reply"> Antwort per E-Mail','  <button type="submit">Senden</button>','</form>'),
+    rules:[
+      need('Pflichtauswahl mit Platzhalter-Option value=""',/<select\b(?=[^>]*\sid\s*=\s*["']topic["'])[^>]*\srequired\b[^>]*>\s*<option\b[^>]*\svalue\s*=\s*(?:""|'')[^>]*>\s*Bitte wählen\s*<\/option>/i,/<option\b/i),
+      need('Leeres Textfeld mit placeholder „Was hat dir gefallen?“',/<textarea\b(?=[^>]*\sid\s*=\s*["']message["'])(?=[^>]*\splaceholder\s*=\s*["']Was hat dir gefallen\?["'])[^>]*>\s*<\/textarea>/i,/<textarea\b/i),
+      need('Checkbox reply mit value="ja"',/<input\b(?=[^>]*\stype\s*=\s*["']checkbox["'])(?=[^>]*\sid\s*=\s*["']reply["'])(?=[^>]*\sname\s*=\s*["']reply["'])(?=[^>]*\svalue\s*=\s*["']ja["'])[^>]*>/i,/type\s*=\s*["']checkbox/i),
+      need('<label for="reply">Antwort per E-Mail</label>',/<label\b[^>]*\sfor\s*=\s*["']reply["'][^>]*>\s*Antwort per E-Mail\s*<\/label>/i,/Antwort per E-Mail/i),
+      need('Labels für Thema, Nachricht und Antwort',/<label\b[^>]*\sfor\s*=\s*["'](?:topic|message|reply)["']/i,null,3),
+      bad(/<textarea\b[^>]*\svalue\s*=/i,'<textarea> ignoriert value. Vorgabetext gehört zwischen die Tags, ein Hinweis in placeholder.'),
+      bad(/<option\s*>\s*Bitte wählen/i,'Ohne value="" ist „Bitte wählen“ eine gültige Antwort, und required greift nie.'),
+      bad(/<option\b[^>]*\svalue\s*=\s*["']Bitte wählen["']/i,'Der Platzhalter braucht ein leeres value, sonst zählt er als Auswahl.')
+    ],
+    solution:L('<form action="/feedback" method="post">','  <label for="topic">Thema</label>','  <select id="topic" name="topic" required>','    <option value="">Bitte wählen</option>','    <option value="html">HTML</option>','    <option value="css">CSS</option>','  </select>','  <label for="message">Nachricht</label>','  <textarea id="message" name="message" placeholder="Was hat dir gefallen?"></textarea>','  <input type="checkbox" id="reply" name="reply" value="ja">','  <label for="reply">Antwort per E-Mail</label>','  <button type="submit">Senden</button>','</form>'),
+    hint:'Denk an das, was beim Absenden wirklich übertragen wird: Welcher Wert steht in topic, wenn niemand wählt? Was schickt eine angehakte Checkbox ohne value?',
+    why:'Ein select mit required gilt nur als leer, wenn die gewählte Option der Platzhalter mit value="" ist; ohne value zählt ihr Text als Antwort. textarea hat seinen Inhalt zwischen den Tags. Eine angehakte Checkbox ohne value sendet reply=on, eine nicht angehakte sendet gar nichts. Das Label vergrößert die Klickfläche und gibt der Checkbox ihren Namen. Prüfe manuell: Sende ohne Themenwahl. Der Browser hält beim Thema an. Mit Wahl und Haken enthält die Anfrage im Netzwerk-Tab reply=ja.'},
+  {id:'html-v5',modules:['html-m1'],lesson:'html-m1-l2',level:'mittel',type:'write',language:'html',rows:12,
+    title:'Seitenfuß mit Kontakt und Stand',
+    text:'Der Seitenfuß besteht aus verschachtelten divs. Gib ihm Elemente mit Bedeutung und trenne die Kontaktangabe vom Datum. '+VH+', Abschnitte ab 36:45 (div) und 38:57 (Footer).',
+    details:['Ersetze das äußere div durch <footer> und setze das Copyright in <small>.','Die Kontaktangabe kommt in <address>. Dort steht nur der Kontakt, nicht das Datum.','Der konkrete Fehler: Der Stand ist reiner Text. Setze ihn in einen eigenen Absatz mit <time datetime="2026-12-07">7. Dezember 2026</time>.'],
+    starter:L('<div id="footer">','  <p>© 2026 Werkzeugkasten</p>','  <div class="contact">','    Kontakt: <a href="mailto:kontakt@werkzeugkasten.example">kontakt@werkzeugkasten.example</a>','    · Stand: 7. Dezember 2026','  </div>','</div>'),
+    rules:[
+      need('<footer> als äußeres Element',/^\s*<footer\b[^>]*>[\s\S]*<\/footer>\s*$/i,/id\s*=\s*["']footer/i),
+      need('Copyright in <small>',/<small\s*>\s*©\s*2026 Werkzeugkasten\s*<\/small>/i,/©/),
+      need('<address> mit dem mailto-Link',/<address\b[^>]*>(?:(?!<\/address>)[\s\S])*<a\b[^>]*\shref\s*=\s*["']mailto:kontakt@werkzeugkasten\.example["'](?:(?!<\/address>)[\s\S])*<\/address>/i,/mailto:/i),
+      need('Stand mit <time datetime="2026-12-07">',/<time\b[^>]*\sdatetime\s*=\s*["']2026-12-07["'][^>]*>\s*7\. Dezember 2026\s*<\/time>/i,/Dezember/i),
+      bad(/<div\b[^>]*\s(?:id|class)\s*=\s*["'](?:footer|contact)["']/i,'Für Seitenfuß und Kontakt gibt es eigene Elemente: <footer> und <address>.'),
+      bad(/<address\b(?:(?!<\/address>)[\s\S])*?(?:<time\b|Stand)/i,'Das Datum ist keine Kontaktangabe. Setze den Stand außerhalb von <address>.'),
+      bad(/<time\b(?![^>]*\sdatetime\s*=)[^>]*>/i,'Ohne datetime kann kein Programm „7. Dezember 2026“ als Datum lesen.')
+    ],
+    solution:L('<footer>','  <p><small>© 2026 Werkzeugkasten</small></p>','  <address>','    Kontakt: <a href="mailto:kontakt@werkzeugkasten.example">kontakt@werkzeugkasten.example</a>','  </address>','  <p>Stand: <time datetime="2026-12-07">7. Dezember 2026</time></p>','</footer>'),
+    hint:'Frag bei jedem Teil: Was ist das? Kleingedrucktes, eine Kontaktangabe oder ein Datum. Für alle drei gibt es ein eigenes Element.',
+    why:'footer kennzeichnet den Seitenfuß, small steht für Kleingedrucktes wie Copyright. address ist laut HTML-Standard nur für Kontaktangaben gedacht, ein Datum gehört nicht hinein. time mit datetime macht das Datum maschinenlesbar. Prüfe manuell: Im Barrierefreiheitsbaum der Entwicklerwerkzeuge erscheint der Fuß als „contentinfo“, und die Adresse steht als eigener Abschnitt ohne Datum.'}
 ];
 W.add('html',tasks);
 })();
