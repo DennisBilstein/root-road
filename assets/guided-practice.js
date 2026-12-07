@@ -443,7 +443,7 @@ function rpTaskListHtml(track,tasks){
   if(tasks.length<2)return '';
   return '<details class="gp-tasklist"><summary>Alle Aufgaben dieser Spur ('+tasks.length+')</summary><ol>'+tasks.map(function(t,i){
     var done=!!state.solved['workshop:'+track.id+':'+t.id];
-    return '<li><button type="button" class="gp-go" data-onclick="rpPracticeGo('+i+')"'+(i===rpPractice.index?' aria-current="step"':'')+'>'+esc(t.title)+(done?'<span aria-hidden="true"> ✓</span><span class="gp-sr"> – gelöst</span>':'')+'</button></li>';
+    return '<li><button type="button" class="gp-go" data-onclick="rpPracticeGo('+i+')"'+(i===rpPractice.index?' aria-current="step"':'')+'>'+esc(t.title)+(t.level?' · '+esc(t.level):'')+(done?'<span aria-hidden="true"> ✓</span><span class="gp-sr"> – gelöst</span>':'')+'</button></li>';
   }).join('')+'</ol></details>';
 }
 
@@ -458,10 +458,10 @@ function rpRenderPractice(){
   var count=heavy?' ('+heavy.length+')':'';
   h+='<div class="gp-modes" role="group" aria-label="Aufgabenart">'+
      (track.tasks.length?'<button class="ex-btn" aria-pressed="'+!werkstatt+'" data-onclick="rpPracticeSetMode(\'guided\')">Geführt · kurze Ergänzungen ('+track.tasks.length+')</button>':'')+
-     '<button class="ex-btn" aria-pressed="'+werkstatt+'" '+(rpPractice.loading?'disabled ':'')+'data-onclick="rpPracticeSetMode(\'werkstatt\')">Werkstatt · schwer, mehr Code'+count+'</button></div>';
+     '<button class="ex-btn" aria-pressed="'+werkstatt+'" '+(rpPractice.loading?'disabled ':'')+'data-onclick="rpPracticeSetMode(\'werkstatt\')">Werkstatt · eigene Lösungen'+count+'</button></div>';
   if(!task)return h+'<pre class="gp-feedback" role="status" aria-live="polite">'+esc(rpPractice.feedback||'Für diese Sprache gibt es noch keine Aufgaben dieser Art.')+'</pre>';
   var result=rpPractice.result[key];
-  h+='<div class="gp-workbench'+(rpPractice.won[key]?' gp-solved':'')+'"><section class="gp-instructions"><p class="badge topic">'+esc(track.title)+(werkstatt?' · Werkstatt':'')+' · Schritt '+(rpPractice.index+1)+' / '+tasks.length+(task.level==='schwer'?' · schwer':'')+'</p><h2>'+esc(task.title)+'</h2>'+rpModuleLabel(task)+'<p>'+esc(track.intro)+'</p><p><strong>Dein Auftrag:</strong> '+esc(task.text)+'</p>'+
+  h+='<div class="gp-workbench'+(rpPractice.won[key]?' gp-solved':'')+'"><section class="gp-instructions"><p class="badge topic">'+esc(track.title)+(werkstatt?' · Werkstatt':'')+' · Schritt '+(rpPractice.index+1)+' / '+tasks.length+(task.level?' · '+esc(task.level):'')+'</p><h2>'+esc(task.title)+'</h2>'+rpModuleLabel(task)+'<p>'+esc(track.intro)+'</p><p><strong>Dein Auftrag:</strong> '+esc(task.text)+'</p>'+
      (task.details?'<ul class="gp-details">'+task.details.map(function(d){return '<li>'+esc(d)+'</li>';}).join('')+'</ul>':'')+
      (werkstatt?rpTaskListHtml(track,tasks):'')+
      '<div id="gpChecklist">'+(werkstatt?rpChecklistHtml(task,result):'')+'</div>'+
