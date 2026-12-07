@@ -10,5 +10,14 @@ window.RP_WS={
   add:function(track,tasks){
     tasks.forEach(function(task){task.lesson=task.lesson||(task.modules&&task.modules[0]?task.modules[0]+'-l1':undefined);});
     window.RP_WORKSHOP[track]=(window.RP_WORKSHOP[track]||[]).concat(tasks);
+  },
+  /* Videoaufgaben zuerst (in Dateireihenfolge), danach nach der Lektionsreihenfolge des Lernpfads; Sortierung ist stabil. */
+  order:function(track){
+    var flat=typeof FLAT!=='undefined'?FLAT:[],pos={};
+    flat.forEach(function(l,i){pos[l.id]=i;});
+    var list=window.RP_WORKSHOP[track]||[];
+    var rank=function(t){return t.video?-1:(t.lesson in pos?pos[t.lesson]:1e9);};
+    window.RP_WORKSHOP[track]=list.map(function(t,i){return {t:t,i:i};})
+      .sort(function(a,b){return (rank(a.t)-rank(b.t))||(a.i-b.i);}).map(function(x){return x.t;});
   }
 };

@@ -2,7 +2,7 @@
 (function(){
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
 var tasks=[
-  {id:'js-w1',modules:['js-m1'],level:'schwer',type:'run',language:'javascript',functionName:'summarize',
+  {id:'js-w1',modules:['js-m1'],lesson:'js-m1-l3',level:'schwer',type:'run',language:'javascript',functionName:'summarize',
     title:'Lernzeit-Statistik auswerten',
     text:'Implementiere summarize(entries). Jeder Eintrag hat topic (Text) und minutes (Zahl). Gruppiere nach dem getrimmten Thema und gib je Thema ein Objekt { topic, total, count, average } zurück.',
     details:['Ungültige Einträge werden übersprungen: kein Objekt, topic kein Text oder nach trim leer, minutes keine endliche Zahl oder negativ.','average ist total / count, gerundet auf eine Nachkommastelle.','Sortiere nach total absteigend, bei Gleichstand nach topic alphabetisch aufsteigend.','Die übergebene Liste darf nicht verändert werden.'],
@@ -25,7 +25,7 @@ var tasks=[
     hint:'Sammle zuerst in einer Map (Thema → Summe und Anzahl), prüfe jeden Eintrag vorher, und sortiere erst am Ende die fertige Ergebnisliste.',
     why:'Eingaben prüfen, gruppieren, runden und stabil sortieren ist der Kern vieler Auswertungen. Gerundet wird erst am Schluss, und die Eingabe bleibt unverändert.'},
 
-  {id:'js-w2',modules:['js-m1'],level:'schwer',type:'run',language:'javascript',functionName:'addItem',functionNames:['addItem','cartTotal','applyCoupon'],
+  {id:'js-w2',modules:['js-m1'],lesson:'js-m1-l3',level:'schwer',type:'run',language:'javascript',functionName:'addItem',functionNames:['addItem','cartTotal','applyCoupon'],
     title:'Warenkorb mit Gutschein (Geld in Cent)',
     text:'Implementiere drei Funktionen. Ein Warenkorb ist eine Liste von Zeilen { sku, priceCents, qty }.',
     details:['addItem(cart, item) gibt einen NEUEN Warenkorb zurück. Gleiche sku erhöht qty, eine neue sku wird hinten angehängt. Ist qty keine ganze Zahl ≥ 1, wirf einen Error („Ungültige Menge“).','cartTotal(cart) liefert die Summe priceCents * qty als ganze Zahl.','applyCoupon(totalCents, code): „SAVE10“ zieht 10 % ab (Rabatt auf ganze Cent abgerundet), „FIX5“ zieht 500 Cent ab, aber nie unter 0. Jeder andere Code wirft einen Error („Unbekannter Code“).','Geld bleibt in ganzen Cent, kein toFixed und kein parseFloat.'],
@@ -52,7 +52,7 @@ var tasks=[
     hint:'Baue in addItem mit map und dem Spread-Operator ein neues Array. Für Gutscheine rechnest du ausschließlich mit ganzen Zahlen und rundest mit Math.floor.',
     why:'Unveränderliche Daten, Fehler bei ungültigen Eingaben und Geld in Cent sind die drei Dinge, die in echten Warenkörben am häufigsten schiefgehen.'},
 
-  {id:'js-w3',modules:['js-m1'],level:'schwer',type:'run',language:'javascript',functionName:'parseQuery',functionNames:['parseQuery','buildQuery'],
+  {id:'js-w3',modules:['js-m1'],lesson:'js-m1-l5',level:'schwer',type:'run',language:'javascript',functionName:'parseQuery',functionNames:['parseQuery','buildQuery'],
     title:'Query-Strings lesen und bauen',
     text:'Implementiere parseQuery(query) und buildQuery(params) für URL-Parameter wie ?tag=a&tag=b&q=K%C3%B6ln.',
     details:['parseQuery: führendes ? ist optional, leere Teile (&&) werden ignoriert, ein Schlüssel ohne = bekommt den Wert „“. + steht für ein Leerzeichen. Schlüssel und Werte werden mit decodeURIComponent dekodiert. Kommt ein Schlüssel mehrfach vor, wird der Wert eine Liste in Reihenfolge des Auftretens.','Schlüssel wie constructor müssen ganz normale Schlüssel sein.','buildQuery: Schlüssel alphabetisch, Listen als wiederholte Schlüssel, null-Werte werden übersprungen, Schlüssel und Werte mit encodeURIComponent kodieren, Teile mit & verbinden.'],
@@ -81,7 +81,7 @@ var tasks=[
     hint:'Ein Objekt ohne Prototyp (Object.create(null)) kennt constructor nicht als geerbten Schlüssel. Ersetze + vor dem Dekodieren durch ein Leerzeichen.',
     why:'URL-Parameter sind Fremddaten. Dekodieren, Mehrfachwerte und Schlüssel wie constructor sind klassische Fehlerquellen, an denen auch Prototype-Pollution-Lücken entstehen.'},
 
-  {id:'js-w4',modules:['js-m1'],level:'schwer',type:'run',language:'javascript',functionName:'planTasks',
+  {id:'js-w4',modules:['js-m1'],lesson:'js-m1-l3',level:'schwer',type:'run',language:'javascript',functionName:'planTasks',
     title:'Aufgabenplan mit Fristen sortieren',
     text:'Implementiere planTasks(tasks, today). Eine Aufgabe ist { id, title, due, priority, done }. due ist ein Datum als Text YYYY-MM-DD oder null, priority 1 bis 3 (3 ist am wichtigsten).',
     details:['Nur offene Aufgaben (done === false) kommen ins Ergebnis, jeweils als { id, status }.','status: „überfällig“, wenn due vor today liegt, „heute“, wenn due gleich today ist, sonst „offen“. Datumstexte im ISO-Format lassen sich direkt vergleichen.','Reihenfolge: erst überfällig (älteste Frist zuerst), dann heute, dann offen. Innerhalb von heute und offen: priority absteigend, dann Frist aufsteigend (ohne Frist zuletzt), dann id aufsteigend. Bei überfälligen entscheidet nach der Frist priority, dann id.','Die Eingabeliste darf nicht verändert werden.'],
@@ -105,7 +105,7 @@ var tasks=[
 ];
 W.add('javascript',tasks);
 W.add('javascript',[
-{id:'js-w5',modules:['pp-m1'],level:'schwer',type:'run',language:'javascript',functionName:'validate',
+{id:'js-w5',modules:['pp-m1'],lesson:'pp-m1-l1',level:'schwer',type:'run',language:'javascript',functionName:'validate',
   title:'DRY: Eine Validierung statt vieler Kopien',
   text:'Drei Formulare prüfen ihre Felder mit fast gleichem Code. Schreibe validate(schema, data) einmal, sodass jedes Formular nur noch ein Schema liefert.',
   details:['schema ist ein Objekt: Feldname → Regeln { type, required, minLength, min, max }. data enthält die Werte.','Gib ein Array von Fehlertexten zurück, in der Reihenfolge der Felder im Schema. Format: "feld: Meldung". Gültige Daten liefern [].','Fehlt ein Wert (undefined, null oder ""), meldet ein Pflichtfeld "feld: fehlt". Ein fehlendes optionales Feld wird übersprungen (keine weiteren Prüfungen).','Ist der Typ falsch (typeof data[feld] !== type), meldet es "feld: muss vom Typ <type> sein" und prüft das Feld nicht weiter.','Zeichenlänge unter minLength: "feld: mindestens <n> Zeichen". Zahl unter min: "feld: mindestens <n>", über max: "feld: höchstens <n>".','Unbekannte Felder in data werden ignoriert. Die Eingaben bleiben unverändert.'],
@@ -133,7 +133,7 @@ W.add('javascript',[
   why:'DRY heißt: Wissen steht genau einmal. Wenn drei Formulare dieselbe Prüfung kopieren, muss ein Fehler dreimal behoben werden. Ein Schema macht aus Code Daten – kürzer und testbar.'}
 ]);
 W.add('javascript',[
-{id:'js-w6',modules:['js-m1'],level:'schwer',type:'run',language:'javascript',functionName:'parseCsv',
+{id:'js-w6',modules:['js-m1'],lesson:'js-m1-l1',level:'schwer',type:'run',language:'javascript',functionName:'parseCsv',
   title:'CSV mit Anführungszeichen zuverlässig einlesen',
   text:'Implementiere parseCsv(text): Sie zerlegt CSV-Text (RFC 4180) in eine Liste von Zeilen, jede Zeile ist eine Liste von Texten. Ein einfaches split(",") reicht nicht.',
   details:['Felder werden durch Kommas getrennt, Zeilen durch \\n oder \\r\\n.','Ein Feld in doppelten Anführungszeichen darf Kommas, Zeilenumbrüche und verdoppelte Anführungszeichen ("") enthalten; "" steht für ein einzelnes ".','Ein abschließender Zeilenumbruch erzeugt keine leere letzte Zeile. Ein leerer Text ergibt [].','Leere Felder bleiben erhalten ("a,,b" ergibt ["a","","b"]). Leerzeichen werden nicht entfernt.','Ein nie geschlossenes Anführungszeichen wirft einen Error mit dem Text "Anführungszeichen".','Gehe das Zeichen für Zeichen durch (Zustandsautomat), nutze kein regulärer-Ausdruck-Wunder.'],
@@ -158,7 +158,7 @@ W.add('javascript',[
   solution:L('function parseCsv(text) {','  const rows = [];','  let row = [];','  let field = "";','  let quoted = false;','  let started = false;','  for (let i = 0; i < text.length; i++) {','    const char = text[i];','    if (quoted) {','      if (char === \'"\') {','        if (text[i + 1] === \'"\') {','          field += \'"\';','          i++;','        } else {','          quoted = false;','        }','      } else {','        field += char;','      }','      continue;','    }','    if (char === \'"\') {','      quoted = true;','      started = true;','    } else if (char === ",") {','      row.push(field);','      field = "";','      started = true;','    } else if (char === "\\n" || char === "\\r") {','      if (char === "\\r" && text[i + 1] === "\\n") i++;','      row.push(field);','      rows.push(row);','      row = [];','      field = "";','      started = false;','    } else {','      field += char;','      started = true;','    }','  }','  if (quoted) throw new Error("Anführungszeichen nicht geschlossen");','  if (started || field !== "" || row.length > 0) {','    row.push(field);','    rows.push(row);','  }','  return rows;','}'),
   hint:'Merke dir in einer Variablen, ob du gerade in Anführungszeichen bist. Nur außerhalb sind Komma und Zeilenumbruch Trennzeichen; innerhalb ist ein doppeltes " ein einzelnes ".',
   why:'Fast jede selbstgebaute CSV-Verarbeitung scheitert an Kommas und Zeilenumbrüchen innerhalb von Feldern. Ein kleiner Zustandsautomat ist kürzer und sicherer als Sonderfall-Patches.'},
-{id:'js-w7',modules:['js-m1'],level:'schwer',type:'run',language:'javascript',functionName:'planOrder',
+{id:'js-w7',modules:['js-m1'],lesson:'js-m1-l2',level:'schwer',type:'run',language:'javascript',functionName:'planOrder',
   title:'Aufgabenreihenfolge mit Abhängigkeiten',
   text:'Implementiere planOrder(tasks): Jede Aufgabe hat eine id und eine Liste deps mit den ids, die vorher erledigt sein müssen. Gib die ids in einer gültigen Reihenfolge zurück.',
   details:['Eine Aufgabe erscheint erst, nachdem alle ihre Abhängigkeiten erschienen sind.','Bei freier Wahl gilt die Reihenfolge der Eingabe (stabil).','Eine Abhängigkeit auf eine unbekannte id wirft einen Error mit dem Text "unbekannt" und der id.','Ein Zyklus (a braucht b, b braucht a) wirft einen Error mit dem Text "Zyklus".','Doppelte ids in der Eingabe werfen einen Error mit dem Text "doppelt".','Die Eingabe bleibt unverändert.'],
@@ -182,7 +182,7 @@ W.add('javascript',[
   solution:L('function planOrder(tasks) {','  const byId = new Map();','  for (const task of tasks) {','    if (byId.has(task.id)) throw new Error("id doppelt: " + task.id);','    byId.set(task.id, task);','  }','  for (const task of tasks) {','    for (const dep of task.deps) {','      if (!byId.has(dep)) throw new Error("Abhängigkeit unbekannt: " + dep);','    }','  }','  const order = [];','  const state = new Map();','  function visit(id) {','    if (state.get(id) === "done") return;','    if (state.get(id) === "active") throw new Error("Zyklus bei " + id);','    state.set(id, "active");','    for (const dep of byId.get(id).deps) visit(dep);','    state.set(id, "done");','    order.push(id);','  }','  for (const task of tasks) visit(task.id);','  return order;','}'),
   hint:'Tiefensuche: Besuche zuerst alle Abhängigkeiten, hänge dann die Aufgabe selbst an. Wer gerade „in Arbeit“ ist und nochmal erreicht wird, bildet einen Zyklus.',
   why:'Abhängigkeitsauflösung steckt in Build-Werkzeugen, Paketmanagern und Migrationen. Wichtig ist das Erkennen von Zyklen, damit nichts endlos läuft.'},
-{id:'js-w8',modules:['js-m1'],level:'schwer',type:'run',language:'javascript',functionName:'simulateLru',
+{id:'js-w8',modules:['js-m1'],lesson:'js-m1-l3',level:'schwer',type:'run',language:'javascript',functionName:'simulateLru',
   title:'LRU-Cache simulieren',
   text:'Implementiere simulateLru(capacity, ops): ein Cache mit fester Größe, der bei Überlauf den am längsten ungenutzten Eintrag entfernt.',
   details:['ops ist eine Liste von Befehlen: ["put", key, value] oder ["get", key].','put legt den Wert an oder überschreibt ihn; der Schlüssel gilt danach als zuletzt benutzt. Ist der Cache voll, fliegt zuvor der am längsten unbenutzte Schlüssel raus.','get liefert den Wert (oder null, wenn der Schlüssel fehlt) und markiert den Schlüssel als zuletzt benutzt.','Rückgabe: { results, keys }. results enthält je get-Befehl eine Antwort in der Reihenfolge der Befehle; keys sind die Schlüssel am Ende, vom ältesten zum neuesten.','Eine Kapazität unter 1 wirft einen Error mit dem Text "capacity". Nutze eine Map (sie merkt sich die Einfügereihenfolge).'],
@@ -204,7 +204,7 @@ W.add('javascript',[
   solution:L('function simulateLru(capacity, ops) {','  if (!Number.isInteger(capacity) || capacity < 1) throw new Error("capacity muss mindestens 1 sein");','  const cache = new Map();','  const results = [];','  for (const [command, key, value] of ops) {','    if (command === "get") {','      if (!cache.has(key)) {','        results.push(null);','        continue;','      }','      const current = cache.get(key);','      cache.delete(key);','      cache.set(key, current);','      results.push(current);','    } else if (command === "put") {','      if (cache.has(key)) cache.delete(key);','      else if (cache.size >= capacity) cache.delete(cache.keys().next().value);','      cache.set(key, value);','    }','  }','  return { results, keys: [...cache.keys()] };','}'),
   hint:'Eine Map behält die Einfügereihenfolge. Löschst du einen Schlüssel und legst ihn neu an, wandert er ans Ende, der erste Schlüssel ist dann der älteste.',
   why:'Caches begrenzen Speicher und Kosten. Die Regel „am längsten ungenutzt zuerst raus“ hält die häufig genutzten Daten bereit und ist mit einer Map in wenigen Zeilen umsetzbar.'},
-{id:'js-w9',modules:['js-m1','pp-m1'],level:'schwer',type:'run',language:'javascript',functionName:'mergeConfigJson',
+{id:'js-w9',modules:['js-m1','pp-m1'],lesson:'js-m1-l3',level:'schwer',type:'run',language:'javascript',functionName:'mergeConfigJson',
   title:'Konfigurationen zusammenführen ohne Prototype Pollution',
   text:'Implementiere mergeConfigJson(baseJson, overrideJson): Beide Argumente sind JSON-Texte. Gib { merged, polluted } zurück.',
   details:['merged ist das tief zusammengeführte Objekt: Objekte werden rekursiv gemischt, alle anderen Werte (auch Arrays und null) ersetzt der Überschreibwert.','Die Schlüssel "__proto__", "constructor" und "prototype" werden auf jeder Ebene ignoriert.','polluted ist true, wenn nach dem Zusammenführen ({}).polluted !== undefined gilt (sollte immer false sein).','Die geparsten Eingaben dürfen nicht verändert werden: Baue ein neues Objekt.','Ungültiges JSON wirft den Fehler von JSON.parse weiter (nicht verschlucken).'],
@@ -228,4 +228,273 @@ W.add('javascript',[
   hint:'JSON.parse erzeugt „__proto__“ als ganz normalen eigenen Schlüssel. Wer ihn beim Zusammenführen blind kopiert, kann Object.prototype verändern.',
   why:'Prototype Pollution entsteht, wenn fremde Schlüssel unkontrolliert in Objekte gemischt werden. Eine Sperrliste und ein neues Zielobjekt schließen die Lücke.'}
 ]);
+var VJ='Begleitaufgabe zum Video „Learn JavaScript - Full Course for Beginners“ (freeCodeCamp)';
+var VA='Begleitaufgabe zum Video „The Async Await Episode I Promised“ (Fireship)';
+var LESSON_API=L('const LESSONS = { 1: "Variablen", 2: "Schleifen", 3: "Objekte" };','','// Simuliert eine Anfrage an den Server. Bleibt unverändert.','async function fetchLesson(id) {','  if (!Object.hasOwn(LESSONS, id)) throw new Error("Lektion " + id + " unbekannt");','  return { id, title: LESSONS[id] };','}','');
+var tasks_javascript=[
+  {id:'js-v1',modules:['js-m1'],lesson:'js-m1-l1',level:'leicht',video:'PkZNo7MFNFg',type:'run',language:'javascript',functionName:'initials',
+    title:'Initialen für den Profil-Avatar',
+    text:'Im Lernjournal zeigt jedes Profil einen runden Avatar mit Initialen. Bei „  ada  lovelace “ erscheint aber nur ein Leerzeichen, weil der Code einfach das erste Zeichen nimmt. Implementiere initials(fullName). '+VJ+', Kapitel „Bracket Notation“ (ab 0:32:01) und „Find the Nth Character“ (ab 0:34:23).',
+    details:['Nimm von jedem Wort den ersten Buchstaben und schreibe ihn groß. „Grace Brewster Hopper“ ergibt „GBH“.','Äußere und doppelte Leerzeichen erzeugen keine leeren Initialen. Ein leerer Name ergibt "".','Das Video nutzt oft var. Hier gilt const und let.'],
+    starter:L('function initials(fullName) {','  return fullName[0];','}'),
+    cases:[
+      {name:'zwei Wörter',args:['Ada Lovelace'],expected:'AL'},
+      {name:'drei Wörter',args:['Grace Brewster Hopper'],expected:'GBH'},
+      {name:'Leerzeichen außen und doppelt',args:['  ada  lovelace '],expected:'AL'},
+      {name:'Umlaut am Anfang',args:['émile zola'],expected:'ÉZ'},
+      {name:'leerer Name',args:[''],expected:''},
+      {name:'nur Leerzeichen',args:['   '],expected:''}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/[^=!<>]==[^=]/,'Verwende === statt ==, damit keine stille Typumwandlung passiert.'),
+      bad(/\breturn\s+fullName\s*\[\s*0\s*\]/,'Das erste Zeichen des ganzen Textes ist nur eine Initiale – oder ein Leerzeichen. Zerlege den Namen in Wörter.')
+    ],
+    solution:L('function initials(fullName) {','  const words = fullName.trim().split(" ");','  let result = "";','  for (const word of words) {','    if (word === "") continue;','    result += word[0].toUpperCase();','  }','  return result;','}'),
+    hint:'trim() entfernt die äußeren Leerzeichen, split(" ") zerlegt in Wörter. Doppelte Leerzeichen erzeugen leere Wörter, die du überspringst.',
+    why:'Strings sind unveränderlich. word[0] liest ein Zeichen, toUpperCase() liefert einen neuen String. Leere Teile nach split sind ein typischer Stolperstein bei Nutzereingaben, die man nicht kontrolliert. Prüfe manuell: In der Browserkonsole liefert initials("  ada  lovelace ") den Text "AL" und initials("") einen leeren String ohne Fehler.'},
+
+  {id:'js-v2',modules:['js-m1'],lesson:'js-m1-l1',level:'leicht',video:'PkZNo7MFNFg',type:'run',language:'javascript',functionName:'gradeLabel',
+    title:'Quiz-Bewertung in der richtigen Reihenfolge',
+    text:'Nach dem Quiz zeigt die App eine Bewertung. Wer 95 Punkte hat, liest aber „bestanden“ statt „sehr gut“: Die erste passende Bedingung gewinnt, und die schwächste steht ganz oben. Implementiere gradeLabel(points). '+VJ+', Kapitel „Logical Order in If Else Statements“ (ab 1:23:30) und „Chaining If Else Statements“ (ab 1:24:45).',
+    details:['Ab 90 Punkten: „sehr gut“, ab 75: „gut“, ab 50: „bestanden“, darunter: „nicht bestanden“.','Ist points keine ganze Zahl von 0 bis 100 (auch der Text "80"), liefert die Funktion „ungültig“.'],
+    starter:L('function gradeLabel(points) {','  if (points >= 50) return "bestanden";','  else if (points >= 75) return "gut";','  else if (points >= 90) return "sehr gut";','  return "nicht bestanden";','}'),
+    cases:[
+      {name:'95 Punkte',args:[95],expected:'sehr gut'},
+      {name:'Grenze 90',args:[90],expected:'sehr gut'},
+      {name:'89 Punkte',args:[89],expected:'gut'},
+      {name:'Grenze 75',args:[75],expected:'gut'},
+      {name:'Grenze 50',args:[50],expected:'bestanden'},
+      {name:'49 Punkte',args:[49],expected:'nicht bestanden'},
+      {name:'0 Punkte',args:[0],expected:'nicht bestanden'},
+      {name:'100 Punkte',args:[100],expected:'sehr gut'},
+      {name:'über 100',args:[101],expected:'ungültig'},
+      {name:'negativ',args:[-1],expected:'ungültig'},
+      {name:'Kommazahl',args:[7.5],expected:'ungültig'},
+      {name:'Text statt Zahl',args:['80'],expected:'ungültig'}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/[^=!<>]==[^=]/,'Verwende === statt ==. Sonst gilt auch der Text "80" als Zahl.'),
+      bad(/>=\s*50\b[\s\S]*>=\s*(?:75|90)\b/,'Die erste wahre Bedingung gewinnt. Prüfe bei >= die höchste Grenze zuerst.')
+    ],
+    solution:L('function gradeLabel(points) {','  if (!Number.isInteger(points) || points < 0 || points > 100) return "ungültig";','  if (points >= 90) return "sehr gut";','  if (points >= 75) return "gut";','  if (points >= 50) return "bestanden";','  return "nicht bestanden";','}'),
+    hint:'Prüfe zuerst, ob die Eingabe überhaupt gültig ist, und kehre dann von der höchsten Grenze abwärts. Nach einem return läuft nichts weiter.',
+    why:'Eine if-Kette prüft von oben nach unten und stoppt beim ersten Treffer. Bei >= muss deshalb die strengste Grenze oben stehen, sonst sind die unteren Zweige unerreichbar. Number.isInteger lehnt Texte und Kommazahlen ab, ohne umzuwandeln. Prüfe manuell: Rufe die Funktion in der Konsole mit 90, 89, 50 und 49 auf. Genau an den Grenzen wechselt die Bewertung.'},
+
+  {id:'js-v3',modules:['js-m1'],lesson:'js-m1-l1',level:'mittel',video:'PkZNo7MFNFg',type:'run',language:'javascript',functionName:'longestStreak',
+    title:'Längste Lernserie zählen',
+    text:'Das Lernjournal speichert pro Tag die gelernten Minuten. Für das Abzeichen „Serie“ zählt die längste Folge von Tagen hintereinander, an denen das Tagesziel erreicht wurde. Implementiere longestStreak(minutesPerDay, goal). '+VJ+', Kapitel „Iterate Through an Array with a For Loop“ (ab 2:17:08).',
+    details:['Ein Tag zählt, wenn seine Minuten mindestens goal betragen. Ein Tag darunter beendet die laufende Serie.','Die Reihenfolge der Tage zählt, sortiere also nicht. Eine leere Liste ergibt 0.'],
+    starter:L('function longestStreak(minutesPerDay, goal) {','  let count = 0;','  for (let i = 0; i < minutesPerDay.length; i++) {','    if (minutesPerDay[i] > goal) count += 1;','  }','  return count;','}'),
+    cases:[
+      {name:'Serie am Ende',args:[[30,40,10,50,60,70],30],expected:3},
+      {name:'Serie am Anfang',args:[[45,45,0,45],30],expected:2},
+      {name:'genau das Ziel zählt',args:[[10,10,10],10],expected:3},
+      {name:'nie erreicht',args:[[5,5],10],expected:0},
+      {name:'leere Liste',args:[[],20],expected:0},
+      {name:'einzelne Tage',args:[[20,0,20,0,20],20],expected:1}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/[^=!<>]==[^=]/,'Verwende === statt ==, damit keine stille Typumwandlung passiert.'),
+      bad(/\.sort\s*\(/,'Sortieren zerstört die Reihenfolge der Tage, und darum geht es bei einer Serie.'),
+      need('eine Schleife über die Tage',/\bfor\s*\(|\bwhile\s*\(|\.forEach\s*\(/)
+    ],
+    solution:L('function longestStreak(minutesPerDay, goal) {','  let best = 0;','  let current = 0;','  for (let i = 0; i < minutesPerDay.length; i++) {','    if (minutesPerDay[i] >= goal) {','      current += 1;','      if (current > best) best = current;','    } else {','      current = 0;','    }','  }','  return best;','}'),
+    hint:'Du brauchst zwei Zähler: die laufende Serie und die beste bisher. Ein verfehlter Tag setzt nur die laufende Serie zurück.',
+    why:'Der Startcode zählt alle Tage über dem Ziel, egal ob sie zusammenhängen, und vergisst die Grenze genau am Ziel. Zwei Variablen mit klarer Aufgabe sind das Grundmuster für viele Auswertungen über Folgen. Prüfe manuell: Gehe [30, 40, 10, 50, 60, 70] mit Ziel 30 im Debugger Schritt für Schritt durch und beobachte current und best.'},
+
+  {id:'js-v4',modules:['js-m1'],lesson:'js-m1-l2',level:'mittel',video:'PkZNo7MFNFg',type:'run',language:'javascript',functionName:'pageOf',
+    title:'Seiten der Lektionsliste mit Standardwerten',
+    text:'Die Lektionsliste wird seitenweise angezeigt. Ohne Angaben soll Seite 1 mit 3 Einträgen kommen. Bei einer Seite außerhalb des Bereichs liefert die Funktion null, damit die Oberfläche „Seite nicht gefunden“ zeigt. Implementiere pageOf(items, page, size). '+VJ+', Kapitel „Return Early Pattern for Functions“ (ab 1:42:20) und „Default Parameters“ (ab 2:53:04).',
+    details:['Setze die Standardwerte page = 1 und size = 3 direkt in der Parameterliste.','Rückgabe: { items, page, pages }. pages ist die Anzahl der Seiten, mindestens 1, auch bei einer leeren Liste.','Ist page keine ganze Zahl, kleiner als 1 oder größer als pages, gib sofort null zurück. Die Eingabeliste bleibt unverändert.'],
+    starter:L('function pageOf(items, page, size) {','  page = page || 1;','  size = size || 3;','  return { items: items.splice((page - 1) * size, size), page, pages: 1 };','}'),
+    cases:[
+      {name:'Standardwerte',args:[['a','b','c','d','e','f','g']],expected:{items:['a','b','c'],page:1,pages:3}},
+      {name:'letzte Seite',args:[['a','b','c','d','e','f','g'],3],expected:{items:['g'],page:3,pages:3}},
+      {name:'eigene Größe',args:[['a','b','c','d','e','f','g'],2,5],expected:{items:['f','g'],page:2,pages:2}},
+      {name:'leere Liste',args:[[]],expected:{items:[],page:1,pages:1}},
+      {name:'Seite zu groß',args:[['a','b','c','d'],3],expected:null},
+      {name:'Seite 0',args:[['a','b'],0],expected:null},
+      {name:'Kommazahl',args:[['a','b'],1.5],expected:null}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/\bitems\s*\.\s*splice\s*\(/,'splice schneidet die Einträge aus der Originalliste heraus. slice liefert eine Kopie.'),
+      bad(/\b(?:page|size)\s*=\s*(?:page|size)\s*\|\|/,'|| ersetzt auch 0 durch den Standardwert. Standardparameter greifen nur bei undefined.'),
+      need('Standardwerte page = 1 und size = 3 in der Parameterliste',/\(\s*items\s*,\s*page\s*=\s*1\s*,\s*size\s*=\s*3\s*\)/,/pageOf/)
+    ],
+    solution:L('function pageOf(items, page = 1, size = 3) {','  const pages = Math.max(1, Math.ceil(items.length / size));','  if (!Number.isInteger(page) || page < 1 || page > pages) return null;','  const start = (page - 1) * size;','  return { items: items.slice(start, start + size), page, pages };','}'),
+    hint:'Berechne zuerst pages, prüfe dann page und kehre bei einem ungültigen Wert früh mit null zurück. Der Rest der Funktion kennt danach nur noch gültige Seiten.',
+    why:'Standardparameter gelten nur, wenn ein Argument fehlt oder undefined ist. page || 1 macht dagegen aus der ungültigen Seite 0 still die Seite 1. Ein früher Ausstieg hält den Normalfall flach, und slice lässt die Liste des Aufrufers unberührt. Prüfe manuell: pageOf(liste, 0) liefert null, und nach pageOf(liste) hat liste noch alle Einträge.'},
+
+  {id:'js-v5',modules:['js-m1'],lesson:'js-m1-l3',level:'mittel',video:'PkZNo7MFNFg',type:'run',language:'javascript',functionName:'priceFor',
+    title:'Preisliste als Nachschlage-Objekt',
+    text:'Der Kiosk der Lerngruppe hat eine Preisliste als Objekt: Artikelcode → Preis in Cent. Wasser kostet 0 Cent und wird trotzdem als „unbekannt“ gemeldet, und der Code „toString“ liefert eine Funktion statt null. Implementiere priceFor(prices, code). '+VJ+', Kapitel „Objects for Lookups“ (ab 1:55:54) und „Testing Objects for Properties“ (ab 1:57:43).',
+    details:['Gib den Preis zurück, wenn code eine eigene Eigenschaft von prices ist, sonst null.','0 ist ein gültiger Preis. Geerbte Namen wie toString oder constructor sind keine Artikel. Nutze Object.hasOwn (das Video zeigt noch hasOwnProperty).'],
+    starter:L('function priceFor(prices, code) {','  return prices[code] || null;','}'),
+    cases:[
+      {name:'normaler Artikel',args:[{tea:250,water:0},'tea'],expected:250},
+      {name:'Preis 0',args:[{tea:250,water:0},'water'],expected:0},
+      {name:'unbekannt',args:[{tea:250,water:0},'coffee'],expected:null},
+      {name:'geerbt: toString',args:[{tea:250},'toString'],expected:null},
+      {name:'geerbt: constructor',args:[{tea:250},'constructor'],expected:null}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/\|\|\s*null\b/,'|| null macht aus dem Preis 0 ein null. Prüfe, ob der Schlüssel existiert, nicht ob der Wert wahr ist.'),
+      bad(/\bin\s+prices\b/,'in findet auch geerbte Namen wie toString. Nutze Object.hasOwn.'),
+      need('Prüfung auf eine eigene Eigenschaft',/Object\s*\.\s*hasOwn\s*\(|hasOwnProperty/)
+    ],
+    solution:L('function priceFor(prices, code) {','  return Object.hasOwn(prices, code) ? prices[code] : null;','}'),
+    hint:'Unterscheide zwei Fragen: Gibt es den Schlüssel? Und welchen Wert hat er? Für die erste Frage ist der Wert egal.',
+    why:'Jedes normale Objekt erbt Methoden wie toString vom Prototyp. prices[code] findet sie, Object.hasOwn nicht. Und || behandelt 0 wie einen fehlenden Wert. Beides sind typische Fehler bei Objekten als Nachschlagetabelle; eine Map wäre die Alternative. Prüfe manuell: In der Konsole liefert priceFor({ water: 0 }, "water") die 0 und priceFor({}, "toString") null.'},
+
+  {id:'js-v6',modules:['js-m1'],lesson:'js-m1-l4',level:'mittel',video:'vn3tm0quoqE',type:'run',language:'javascript',functionName:'loadTitles',
+    title:'Lektionstitel parallel laden',
+    text:'Die Übersicht lädt mehrere Lektionen über fetchLesson(id). loadTitles nutzt dafür forEach mit async und gibt die Liste zurück, bevor die Antworten da sind; eine unbekannte Lektion verschwindet als unbehandelter Fehler. Schreibe loadTitles(ids) neu. '+VA+'. Thema: async/await, try/catch und paralleles Warten mit Promise.all.',
+    details:['loadTitles ist async und liefert die Titel in der Reihenfolge der ids. Starte alle Anfragen gleichzeitig und warte mit Promise.all auf alle.','Scheitert eine Anfrage, soll loadTitles mit genau diesem Fehler scheitern. fetchLesson bleibt unverändert.'],
+    starter:L(LESSON_API,'function loadTitles(ids) {','  const titles = [];','  ids.forEach(async (id) => {','    const lesson = await fetchLesson(id);','    titles.push(lesson.title);','  });','  return titles;','}'),
+    cases:[
+      {name:'zwei Lektionen',args:[[1,3]],expected:['Variablen','Objekte']},
+      {name:'Reihenfolge der ids',args:[[3,2,1]],expected:['Objekte','Schleifen','Variablen']},
+      {name:'doppelte id',args:[[2,2]],expected:['Schleifen','Schleifen']},
+      {name:'leere Liste',args:[[]],expected:[]},
+      {name:'unbekannte Lektion',args:[[1,9]],throws:true,throwsMatch:'unbekannt'}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/\.forEach\s*\(\s*async\b/,'forEach wartet nicht auf async-Callbacks. Die Funktion kehrt zurück, bevor die Antworten da sind.'),
+      bad(/\bcatch\s*(?:\([^)]*\))?\s*\{\s*(?:return\s*(?:null|undefined|\[\s*\])?\s*;?\s*)?\}|\.catch\s*\(\s*\(\s*\w*\s*\)\s*=>\s*(?:null|undefined|\{\s*\})\s*\)/,'Hier wird ein Fehler verschluckt. loadTitles soll mit dem Fehler scheitern, damit der Aufrufer ihn anzeigen kann.'),
+      need('Promise.all für alle Anfragen',/Promise\s*\.\s*all\s*\(/)
+    ],
+    solution:L(LESSON_API,'async function loadTitles(ids) {','  const lessons = await Promise.all(ids.map((id) => fetchLesson(id)));','  return lessons.map((lesson) => lesson.title);','}'),
+    hint:'map macht aus jeder id ein Promise. Promise.all wartet auf alle und liefert die Ergebnisse in derselben Reihenfolge, egal welches zuerst fertig ist.',
+    why:'Ein async-Callback in forEach gibt ein Promise zurück, das forEach wegwirft. Niemand wartet darauf, und Fehler laufen ins Leere. await in einer for-of-Schleife wäre korrekt, aber langsam, weil jede Anfrage auf die vorige wartet. Promise.all startet alle gleichzeitig und scheitert beim ersten Fehler. Prüfe manuell: Ersetze fetchLesson durch echtes fetch und vergleiche im Netzwerk-Tab, ob die Anfragen gleichzeitig starten.'},
+
+  {id:'js-v7',modules:['js-m1'],lesson:'js-m1-l4',level:'mittel',video:'vn3tm0quoqE',type:'run',language:'javascript',functionName:'loadReport',
+    title:'Teilweise Fehler melden statt alles verwerfen',
+    text:'Der Wochenbericht lädt mehrere Lektionen. Ist eine davon gelöscht, zeigt er bisher gar nichts an, weil Promise.all beim ersten Fehler abbricht und der catch-Block leer ist. Implementiere loadReport(ids) so, dass er die geladenen Titel zeigt und die fehlgeschlagenen ids nennt. '+VA+'. Thema: Fehlerbehandlung bei async/await.',
+    details:['Rückgabe: { titles, failed }. titles enthält die Titel der erfolgreichen Anfragen, failed die ids der gescheiterten, beide in der Reihenfolge der ids.','Nutze Promise.allSettled (MDN): Es wartet auf alle Promises und liefert je Promise { status: "fulfilled", value } oder { status: "rejected", reason }. Ein leerer catch-Block ist nicht erlaubt.'],
+    starter:L(LESSON_API,'async function loadReport(ids) {','  try {','    const lessons = await Promise.all(ids.map((id) => fetchLesson(id)));','    return { titles: lessons.map((lesson) => lesson.title), failed: [] };','  } catch (error) {','  }','}'),
+    cases:[
+      {name:'eine fehlt',args:[[1,9,3]],expected:{titles:['Variablen','Objekte'],failed:[9]}},
+      {name:'alle da',args:[[2,1]],expected:{titles:['Schleifen','Variablen'],failed:[]}},
+      {name:'alle fehlen',args:[[7,8]],expected:{titles:[],failed:[7,8]}},
+      {name:'leere Liste',args:[[]],expected:{titles:[],failed:[]}}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/\bcatch\s*(?:\(\s*\w*\s*\))?\s*\{\s*\}/,'Ein leerer catch-Block verschluckt den Fehler. Niemand erfährt, was schiefging.'),
+      bad(/\.forEach\s*\(\s*async\b/,'forEach wartet nicht auf async-Callbacks.'),
+      need('jede Anfrage einzeln auswerten (Promise.allSettled oder catch je Anfrage)',/Promise\s*\.\s*allSettled\s*\(|\.catch\s*\(/)
+    ],
+    solution:L(LESSON_API,'async function loadReport(ids) {','  const results = await Promise.allSettled(ids.map((id) => fetchLesson(id)));','  const titles = [];','  const failed = [];','  results.forEach((result, index) => {','    if (result.status === "fulfilled") titles.push(result.value.title);','    else failed.push(ids[index]);','  });','  return { titles, failed };','}'),
+    hint:'Die Ergebnisse von Promise.allSettled stehen in derselben Reihenfolge wie die ids. Über den Index findest du zu jedem Fehlschlag die passende id.',
+    why:'Promise.all passt, wenn ein Teilfehler das Ganze ungültig macht. Für einen Bericht, der zeigen soll, was ging und was nicht, braucht es Promise.allSettled. Ein leerer catch-Block macht aus einem Fehler ein stilles undefined, das erst viel später auffällt. Prüfe manuell: Lass im Browser eine echte Anfrage mit 404 scheitern und kontrolliere, dass der Bericht die übrigen Titel trotzdem zeigt.'},
+
+  {id:'js-x1',modules:['js-m1'],lesson:'js-m1-l2',level:'mittel',type:'run',language:'javascript',functionName:'runCounter',functionNames:['runCounter','createCounter'],
+    title:'Unabhängige Zähler mit Closure',
+    text:'Jede Lernkarte hat einen eigenen Zähler für richtige Antworten. Sobald eine zweite Karte einen Zähler anlegt, springt der Zähler der ersten zurück: Alle teilen sich eine Variable außerhalb der Funktion. Repariere createCounter(start). runCounter ist fertig und bleibt unverändert.',
+    details:['createCounter(start) liefert ein Objekt mit increment(), reset() und value(). Jede Methode gibt den aktuellen Stand zurück.','reset() setzt auf start zurück, nicht auf 0. Jeder Zähler hat seinen eigenen Stand in einer Variablen innerhalb von createCounter.'],
+    starter:L('let count = 0;','','function createCounter(start) {','  count = start;','  return {','    increment() {','      count += 1;','      return count;','    },','    reset() {','      count = 0;','      return count;','    },','    value() {','      return count;','    }','  };','}','','function runCounter(start, ops) {','  const counters = new Map();','  const values = [];','  for (const [name, action] of ops) {','    if (!counters.has(name)) counters.set(name, createCounter(start));','    values.push(counters.get(name)[action]());','  }','  return values;','}'),
+    cases:[
+      {name:'ein Zähler',args:[0,[['a','increment'],['a','increment'],['a','value']]],expected:[1,2,2]},
+      {name:'zwei unabhängige Zähler',args:[0,[['a','increment'],['a','increment'],['b','increment'],['a','value']]],expected:[1,2,1,2]},
+      {name:'reset auf Startwert',args:[5,[['a','increment'],['a','reset']]],expected:[6,5]},
+      {name:'reset betrifft nur einen Zähler',args:[0,[['a','increment'],['b','increment'],['b','reset'],['a','value']]],expected:[1,1,0,1]}
+    ],
+    rules:[
+      bad(/^(?:let|var)\s+\w+/m,'Eine Variable außerhalb von createCounter teilen sich alle Zähler. Lege den Stand in der Funktion an.'),
+      need('Zählerstand als lokale Variable in createCounter',/(?:function\s+createCounter\s*\([^)]*\)|createCounter\s*=\s*\([^)]*\)\s*=>)\s*\{\s*let\s+\w+\s*=\s*start\b/,/createCounter/)
+    ],
+    solution:L('function createCounter(start) {','  let count = start;','  return {','    increment() {','      count += 1;','      return count;','    },','    reset() {','      count = start;','      return count;','    },','    value() {','      return count;','    }','  };','}','','function runCounter(start, ops) {','  const counters = new Map();','  const values = [];','  for (const [name, action] of ops) {','    if (!counters.has(name)) counters.set(name, createCounter(start));','    values.push(counters.get(name)[action]());','  }','  return values;','}'),
+    hint:'Jeder Aufruf von createCounter bekommt eigene lokale Variablen. Die drei Methoden schließen genau diese Variablen ein, das ist die Closure.',
+    why:'Eine Closure merkt sich die Variablen des Aufrufs, in dem sie entstanden ist. Mit let count innerhalb von createCounter hat jeder Zähler seinen eigenen Stand, und von außen kommt niemand direkt heran. Eine gemeinsame Variable außerhalb ist dagegen geteilter Zustand. Prüfe manuell: Lege in der Konsole zwei Zähler an, erhöhe den ersten zweimal und den zweiten einmal. Der erste meldet danach weiter 2.'},
+
+  {id:'js-x2',modules:['js-m1'],lesson:'js-m1-l3',level:'leicht',type:'run',language:'javascript',functionName:'withTag',
+    title:'Schlagwort ergänzen, ohne das Original zu ändern',
+    text:'Beim Taggen einer Aufgabe tauchen die neuen Schlagwörter auch im Verlauf auf, der eigentlich den alten Stand zeigen soll. Der Grund: { ...task } kopiert nur die oberste Ebene, tags zeigt weiter auf dasselbe Array. Implementiere withTag(task, tag).',
+    details:['Gib ein neues Aufgabenobjekt mit einem neuen tags-Array zurück. task und task.tags bleiben unverändert.','Das Schlagwort wird getrimmt und kleingeschrieben. Ist es schon vorhanden, kommt es nicht doppelt hinein.'],
+    starter:L('function withTag(task, tag) {','  const copy = { ...task };','  copy.tags.push(tag);','  return copy;','}'),
+    cases:[
+      {name:'neues Schlagwort',args:[{id:1,title:'Arrays',tags:['js']},' Basics '],expected:{id:1,title:'Arrays',tags:['js','basics']}},
+      {name:'schon vorhanden',args:[{id:1,title:'Arrays',tags:['js']},'JS'],expected:{id:1,title:'Arrays',tags:['js']}},
+      {name:'leere Liste',args:[{id:2,title:'Objekte',tags:[]},'neu'],expected:{id:2,title:'Objekte',tags:['neu']}}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/\.tags\s*\.\s*(?:push|unshift|splice)\s*\(/,'Die flache Kopie teilt sich das tags-Array mit dem Original. push ändert beide.'),
+      bad(/\btask\s*\.\s*\w+\s*=[^=]/,'Weise nichts an task zu. Baue ein neues Objekt.')
+    ],
+    solution:L('function withTag(task, tag) {','  const clean = tag.trim().toLowerCase();','  if (task.tags.includes(clean)) return { ...task, tags: [...task.tags] };','  return { ...task, tags: [...task.tags, clean] };','}'),
+    hint:'Kopiere jede Ebene, die du änderst: das Objekt mit { ...task } und das Array mit [...task.tags, neu].',
+    why:'Objekte und Arrays werden per Referenz weitergegeben. Die Spread-Syntax kopiert nur eine Ebene; verschachtelte Arrays bleiben geteilt. Wer das Original verändert, zerstört Verläufe, Rückgängig-Funktionen und die Änderungserkennung in Frameworks. Prüfe manuell: Speichere in der Konsole task.tags vor dem Aufruf in einer Variablen und vergleiche danach mit === und der Länge.'},
+
+  {id:'js-x3',modules:['js-m1'],lesson:'js-m1-l5',level:'mittel',type:'run',language:'javascript',functionName:'readSignup',
+    title:'Anmeldeformular als Daten auswerten',
+    text:'Das Anmeldeformular für die Lerngruppe liefert seine Felder über Object.fromEntries(new FormData(form)), also nur Texte. Das Alter „17abc“ kommt bisher als 17 durch, und die E-Mail-Adresse wird mit Leerzeichen gespeichert. Implementiere readSignup(fields) als reine Funktion ohne DOM.',
+    details:['email: getrimmt und kleingeschrieben, genau ein @ mit Text davor und danach, keine Leerzeichen. Sonst Fehler „ungültig“.','age: leer oder fehlend ergibt „fehlt“. Sonst mit Number umwandeln; nur ganze Zahlen von 16 bis 120 sind gültig, alles andere ergibt „ungültig“.','newsletter: Eine angehakte Checkbox sendet "on", eine nicht angehakte fehlt ganz.','Rückgabe bei Fehlern: { ok: false, errors } mit Feldname → Meldung. Sonst { ok: true, value: { email, age, newsletter } }.'],
+    starter:L('function readSignup(fields) {','  return {','    ok: true,','    value: { email: fields.email, age: parseInt(fields.age), newsletter: fields.newsletter }','  };','}'),
+    cases:[
+      {name:'alles gültig',args:[{email:' Ada@Example.org ',age:'36',newsletter:'on'}],expected:{ok:true,value:{email:'ada@example.org',age:36,newsletter:true}}},
+      {name:'ohne Newsletter',args:[{email:'ada@example.org',age:'17'}],expected:{ok:true,value:{email:'ada@example.org',age:17,newsletter:false}}},
+      {name:'beides falsch',args:[{email:'ada.example.org',age:''}],expected:{ok:false,errors:{email:'ungültig',age:'fehlt'}}},
+      {name:'Alter mit Buchstaben',args:[{email:'a@b.de',age:'17abc'}],expected:{ok:false,errors:{age:'ungültig'}}},
+      {name:'Alter zu jung',args:[{email:'a@b.de',age:'15'}],expected:{ok:false,errors:{age:'ungültig'}}},
+      {name:'Kommazahl',args:[{email:'a@b.de',age:'16.5'}],expected:{ok:false,errors:{age:'ungültig'}}},
+      {name:'Felder fehlen ganz',args:[{}],expected:{ok:false,errors:{email:'ungültig',age:'fehlt'}}},
+      {name:'zwei @',args:[{email:'a@@b.de',age:'20'}],expected:{ok:false,errors:{email:'ungültig'}}}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/\bparseInt\s*\(|\bparseFloat\s*\(/,'parseInt("17abc") ergibt 17 und verschweigt den Rest. Nutze Number und prüfe mit Number.isInteger.'),
+      bad(/\bdocument\s*\.|\.innerHTML\b|\.value\s*=[^=]/,'Die Funktion arbeitet nur mit Daten. Das Formular liest und beschreibt eine andere Stelle.'),
+      bad(/[^=!<>]==[^=]/,'Verwende === statt ==, damit keine stille Typumwandlung passiert.')
+    ],
+    solution:L('function readSignup(fields) {','  const errors = {};','  const email = (fields.email ?? "").trim().toLowerCase();','  if (!/^[^\\s@]+@[^\\s@]+$/.test(email)) errors.email = "ungültig";','  const ageText = (fields.age ?? "").trim();','  const age = Number(ageText);','  if (ageText === "") errors.age = "fehlt";','  else if (!Number.isInteger(age) || age < 16 || age > 120) errors.age = "ungültig";','  if (Object.keys(errors).length > 0) return { ok: false, errors };','  return { ok: true, value: { email, age, newsletter: fields.newsletter === "on" } };','}'),
+    hint:'Prüfe den leeren Text vor der Umwandlung: Number("") ergibt 0, nicht NaN. Sammle alle Fehler in einem Objekt, statt beim ersten aufzuhören.',
+    why:'Formulardaten sind immer Texte, und fehlende Checkboxen fehlen wirklich. Eine reine Funktion, die aus diesen Texten geprüfte Werte macht, lässt sich ohne Browser testen; der Event-Handler ruft sie nur noch auf. Das ersetzt keine Prüfung auf dem Server. Prüfe manuell: Sende das echte Formular mit „17abc“ und ohne Haken und kontrolliere die Fehlermeldung am Feld und den Wert von newsletter.'},
+
+  {id:'js-x4',modules:['js-m1'],lesson:'js-m1-l5',level:'mittel',type:'write',language:'javascript',rows:10,
+    title:'Suche per fetch mit Statusprüfung',
+    text:'Die Lektionssuche liefert bei „C# & Java“ falsche Treffer und bei einem Serverfehler eine leere Liste ohne Meldung. Der Code verkettet den Suchbegriff ungekodiert in die URL und gibt zurück, bevor die Antwort da ist. Schreibe loadLessons(query) mit async/await neu.',
+    details:['Hänge den Suchbegriff kodiert an /api/lessons?q= an, mit encodeURIComponent oder URLSearchParams.','fetch scheitert nur bei Netzwerkfehlern. Prüfe response.ok und wirf sonst einen Error, der response.status nennt.','Gib das Ergebnis von response.json() zurück. Verzichte auf then-Ketten.'],
+    starter:L('function loadLessons(query) {','  let lessons;','  fetch("/api/lessons?q=" + query)','    .then((response) => response.json())','    .then((data) => {','      lessons = data;','    });','  return lessons;','}'),
+    rules:[
+      need('async-Funktion loadLessons',/async\s+function\s+loadLessons\s*\(|\bloadLessons\s*=\s*async\b/,/loadLessons/),
+      need('await fetch(…)',/\bawait\s+fetch\s*\(/,/fetch/),
+      need('Suchbegriff kodiert',/encodeURIComponent\s*\(\s*query\s*\)|new\s+URLSearchParams\s*\(/,/fetch/),
+      need('Statusprüfung mit response.ok',/\bif\s*\(\s*!\s*response\s*\.\s*ok\s*\)/,/fetch/),
+      need('Fehler, der den Statuscode nennt',/\bthrow\s+new\s+Error\s*\([^;]*\bresponse\s*\.\s*status\b/,/fetch/),
+      need('JSON-Inhalt zurückgeben',/\breturn\s+(?:await\s+)?response\s*\.\s*json\s*\(\s*\)/,/fetch/),
+      bad(/\.then\s*\(/,'Ein Wert, der erst in then gesetzt wird, ist beim return noch undefined. Nutze await.'),
+      bad(/["'`]\s*\+\s*query\b|\$\{\s*query\s*\}/,'Ungekodiert zerbrechen & und # im Suchbegriff die URL.'),
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.')
+    ],
+    solution:L('async function loadLessons(query) {','  const response = await fetch(`/api/lessons?q=${encodeURIComponent(query)}`);','  if (!response.ok) {','    throw new Error(`Lektionen nicht geladen: HTTP ${response.status}`);','  }','  return response.json();','}'),
+    hint:'Erst die Antwort abwarten, dann den Status prüfen, erst danach den Inhalt lesen. Der Aufrufer zeigt den geworfenen Fehler an.',
+    why:'Ein Promise aus fetch wird auch bei 404 oder 500 erfüllt; nur response.ok verrät den Fehler. Ohne Kodierung wird aus „C# & Java“ der Parameter q=C; alles ab # ist Fragment und erreicht den Server gar nicht. Mit await steht der Ablauf in der Reihenfolge, in der er passiert. Prüfe manuell: Suche im Browser nach „C# & Java“. Im Netzwerk-Tab steht q=C%23%20%26%20Java. Lass den Server mit 500 antworten; dann erscheint eine Fehlermeldung statt einer leeren Liste.'},
+
+  {id:'js-x5',modules:['js-m1'],lesson:'js-m1-l6',level:'leicht',type:'write',language:'json',rows:16,
+    title:'package.json für ein Vite-Projekt aufräumen',
+    text:'Im Lernjournal-Projekt startet npm run dev, aber npm run build gibt es nicht, und auf dem Rechner der Kollegin installiert npm eine neue Hauptversion von Vite, die anders baut. Räume die package.json auf.',
+    details:['Setze "type": "module", damit Node die .js-Dateien des Projekts als ES-Module lädt.','Skripte: "dev": "vite", "build": "vite build", "preview": "vite preview".','Vite ist ein Entwicklungswerkzeug: Es gehört in devDependencies, mit einer Versionsangabe wie "^8.4.1" statt "latest". dependencies fällt weg.'],
+    starter:L('{','  "name": "lernjournal",','  "private": true,','  "version": "0.1.0",','  "scripts": {','    "dev": "vite"','  },','  "dependencies": {','    "vite": "latest"','  }','}'),
+    rules:[
+      need('"type": "module"',/"type"\s*:\s*"module"/,/"version"/),
+      need('Skript "dev": "vite"',/"dev"\s*:\s*"vite"/,/"scripts"/),
+      need('Skript "build": "vite build"',/"build"\s*:\s*"vite build"/,/"scripts"/),
+      need('Skript "preview": "vite preview"',/"preview"\s*:\s*"vite preview"/,/"scripts"/),
+      need('vite in devDependencies mit Versionsangabe',/"devDependencies"\s*:\s*\{[^}]*"vite"\s*:\s*"[~^]?\d+\.\d+\.\d+"[^}]*\}/,/"vite"\s*:/),
+      bad(/"dependencies"\s*:\s*\{[^}]*"vite"\s*:/,'Vite braucht man nur zum Entwickeln und Bauen. Es gehört in devDependencies.'),
+      bad(/:\s*"(?:latest|\*|x)"/,'„latest“ oder „*“ holt bei jeder frischen Installation womöglich eine neue Hauptversion. Nenne eine Version.')
+    ],
+    solution:L('{','  "name": "lernjournal",','  "private": true,','  "version": "0.1.0",','  "type": "module",','  "scripts": {','    "dev": "vite",','    "build": "vite build",','    "preview": "vite preview"','  },','  "devDependencies": {','    "vite": "^8.4.1"','  }','}'),
+    hint:'dependencies braucht die laufende Anwendung, devDependencies nur der Build. Der Zirkumflex ^ erlaubt Updates innerhalb derselben Hauptversion.',
+    why:'"latest" macht jeden frischen Build zur Überraschung. Eine Versionsangabe mit ^ plus die package-lock.json sorgen dafür, dass alle mit denselben Werkzeugen bauen. "type": "module" lässt Node Dateien wie vite.config.js als ES-Module mit import laden. Prüfe manuell: npm install anlegen lassen, package-lock.json committen, dann npm run build ausführen. Danach liegt der Ordner dist vor, und npm run preview zeigt den Build.'}
+];
+W.add('javascript',tasks_javascript);
+W.order('javascript');
 })();

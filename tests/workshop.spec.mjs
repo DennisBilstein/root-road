@@ -9,6 +9,9 @@ async function openWorkshop(page,track){
 async function selectTask(page,index){
   await page.evaluate(i=>{rpPractice.index=i;rpPractice.feedback='';renderContent();},index);
 }
+async function selectTaskId(page,id){
+  await page.evaluate(id=>{rpPractice.index=rpPracticeTasks(rpPracticeTrack()).findIndex(t=>t.id===id);rpPractice.feedback='';renderContent();},id);
+}
 const editor=page=>page.locator('#rpCodeEditor');
 async function check(page){
   // Ein Aufstieg (XP) öffnet einen modalen Dialog über der Seite; er gehört nicht zum Test.
@@ -37,7 +40,8 @@ test('Werkstattdaten werden je Spur erst beim Umschalten geladen',async({page})=
   await page.evaluate(()=>{rpChoosePath('all');rpPracticeStart('php');});
   expect(requests).toHaveLength(0);
   await page.getByRole('button',{name:/^Werkstatt/}).click();
-  await expect(page.getByRole('heading',{level:2,name:'Typisierte Funktionen schreiben'})).toBeVisible();
+  await page.waitForFunction(()=>rpPractice.mode==='werkstatt'&&!!rpPracticeTask());
+  await expect(page.getByRole('heading',{level:2,name:await page.evaluate(()=>rpPracticeTask().title)})).toBeVisible();
   expect(requests.sort()).toEqual(['core','php']);
 });
 
@@ -104,6 +108,7 @@ test('Syntaxfehler in JavaScript wird in der richtigen Zeile rot markiert',async
 
 test('Laufzeitfehler zeigt die Zeile im Lernercode, nicht im Wrapper',async({page})=>{
   await openWorkshop(page,'javascript');
+  await selectTaskId(page,'js-w1');
   await editor(page).fill('function summarize(entries) {\n  const a = 1;\n  return nichtDa(entries, a);\n}');
   await check(page);
   await expect(page.locator('.gp-feedback')).toContainText('nichtDa is not defined');
@@ -113,7 +118,7 @@ test('Laufzeitfehler zeigt die Zeile im Lernercode, nicht im Wrapper',async({pag
 
 test('Typische Fehler werden an der Fundstelle markiert und verschwinden beim Korrigieren',async({page})=>{
   await openWorkshop(page,'php');
-  await selectTask(page,1);
+  await selectTaskId(page,'php-w2');
   const bad='<?php\ndeclare(strict_types=1);\n\nfunction findTasksByOwner(PDO $pdo, int $ownerId): array\n{\n    $rows = $pdo->query("SELECT * FROM learning_tasks WHERE owner_id = $ownerId");\n    return $rows->fetchAll(PDO::FETCH_ASSOC);\n}';
   await editor(page).fill(bad);
   await check(page);

@@ -15,6 +15,8 @@ async function solve(page){
 
 test('Gelöste Werkstattaufgabe zeigt Erfolgsfeld, Ausbruch und XP; Änderung am Code nimmt es wieder weg',async({page})=>{
   await openTask(page,'php');
+  // Schwere Aufgabe (50 XP); die Spur beginnt mit leichten Videoaufgaben.
+  await page.evaluate(()=>{rpPractice.index=rpPracticeTasks(rpPracticeTrack()).findIndex(t=>t.id==='php-w1');rpPractice.feedback='';renderContent();});
   await expect(page.locator('#gpWin')).toHaveCount(0);
   await solve(page);
   const win=page.locator('#gpWin');
