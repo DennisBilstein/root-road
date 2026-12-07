@@ -86,7 +86,68 @@ var tasks=[
     ],
     solution:L('.journal {','  display: grid;','  grid-template-columns: minmax(0, 1fr);','  gap: 1rem;','  overflow-wrap: anywhere;','}','','.journal img {','  max-width: 100%;','  height: auto;','}','','@media (min-width: 50rem) {','  .journal {','    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);','  }','}'),
     hint:'Baue die schmale Variante zuerst. minmax(0, …) erlaubt den Spalten, unter die Mindestbreite ihres Inhalts zu schrumpfen.',
-    why:'Spaltengröße und Inhaltsgröße sind getrennte Probleme. Flexible Tracks, Textumbruch und Bildbegrenzung wirken zusammen. Prüfe ein solches Layout im Browser zusätzlich mit einem langen Wort und kleinem Fenster.'}
+    why:'Spaltengröße und Inhaltsgröße sind getrennte Probleme. Flexible Tracks, Textumbruch und Bildbegrenzung wirken zusammen. Prüfe ein solches Layout im Browser zusätzlich mit einem langen Wort und kleinem Fenster.'},
+  {id:'css-w6',modules:['css-m2'],lesson:'css-m2-l2',level:'mittel',type:'write',language:'css',rows:16,
+    title:'Kaskade statt Spezifitätsrennen',
+    text:'Im <main id="content"> soll ein Button mit class="button primary" blau erscheinen. Der alte rote Stil hat einen spezifischeren Selektor. Löse den Konflikt mit Cascade Layers und behalte beide Regeln bei.',
+    details:['Lege vor den Regeln die Ebenenreihenfolge mit @layer legacy, components; fest.','Verschiebe die unveränderte rote Regel in @layer legacy und die blaue in @layer components.','Lass keinen der beiden Stile außerhalb seiner Ebene und verwende kein !important.'],
+    starter:L('.button {','  background-color: #174d9e;','}','','#content .button.primary {','  background-color: #a6211b;','}'),
+    rules:[
+      need('Ebenenreihenfolge vor den Stilblöcken',/^\s*@layer\s+legacy\s*,\s*components\s*;(?=[\s\S]*@layer)/i),
+      need('Unveränderter roter Stil in legacy',/@layer\s+legacy\s*\{\s*#content\s+\.button\.primary\s*\{\s*background-color\s*:\s*#a6211b\s*;?\s*\}\s*\}/i,/#content\s+\.button\.primary/i),
+      need('Unveränderter blauer Stil in components',/@layer\s+components\s*\{\s*\.button\s*\{\s*background-color\s*:\s*#174d9e\s*;?\s*\}\s*\}/i,/\.button\s*\{/i),
+      need('Nur Ebenendeklaration und zwei Ebenenblöcke',/^\s*@layer\s+legacy\s*,\s*components\s*;\s*(?:@layer\s+(?:legacy|components)\s*\{\s*[^{}]+\{[^{}]+\}\s*\}\s*){2}(?![\s\S])/i),
+      bad(/!\s*important/i,'Löse den Konflikt über die Reihenfolge der Layer.')
+    ],
+    solution:L('@layer legacy, components;','','@layer components {','  .button {','    background-color: #174d9e;','  }','}','','@layer legacy {','  #content .button.primary {','    background-color: #a6211b;','  }','}'),
+    hint:'Lege die Reihenfolge mit der ersten @layer-Anweisung fest. Die Reihenfolge der beiden nachfolgenden Blöcke darf davon abweichen.',
+    why:'Bei normalen Deklarationen gewinnt die spätere Ebene vor der Spezifität. Ungebundene normale Autorenstile hätten Vorrang vor den benannten Ebenen.'},
+  {id:'css-w7',modules:['css-m2'],lesson:'css-m2-l3',level:'schwer',type:'write',language:'css',rows:23,
+    title:'Missionskarte für Hauptbereich und Seitenleiste',
+    text:'Dieselbe .mission-card steckt in einer .mission-slot im Hauptbereich und in einer zweiten in der Seitenleiste. Beide Bereiche sind im selben Fenster. Nur die Karte mit genügend Platz soll ihre zwei Inhalte nebeneinander anordnen.',
+    details:['Definiere .mission-slot als benannten Größencontainer: container: mission / inline-size.','Lass .mission-card standardmäßig einspaltig als Grid mit minmax(0, 1fr) und gap: 1rem.','Nutze @container mission (min-width: 32rem). Darin erhält .mission-card die Spalten 10rem minmax(0, 1fr).','Setze für .mission-card h2 font-size: clamp(1.25rem, 1rem + 1cqi, 2rem). Verwende hier keine Media Query.'],
+    starter:L('.mission-slot {','  /* Der Elternbereich wird zum Container. */','}','','.mission-card {','  display: grid;','  grid-template-columns: minmax(0, 1fr);','  gap: 1rem;','}','','.mission-card h2 {','  font-size: 1.25rem;','}','','@media (min-width: 32rem) {','  .mission-card {','    grid-template-columns: 10rem minmax(0, 1fr);','  }','}'),
+    rules:[
+      need('Benannter Größencontainer am Elternbereich',/\.mission-slot\s*\{[^{}]*\bcontainer\s*:\s*mission\s*\/\s*inline-size\s*[;}]/i,/\.mission-slot\s*\{/i),
+      need('Einspaltiges Ausgangs-Grid mit Abstand',/\.mission-card\s*\{(?=[^{}]*\bdisplay\s*:\s*grid\s*[;}])(?=[^{}]*\bgrid-template-columns\s*:\s*minmax\(\s*0\s*,\s*1fr\s*\)\s*[;}])(?=[^{}]*\bgap\s*:\s*1rem\s*[;}])[^{}]*\}/i),
+      need('Zweispaltiges Layout an der benannten Container Query',/@container\s+mission\s*\(\s*min-width\s*:\s*32rem\s*\)\s*\{\s*\.mission-card\s*\{[^{}]*\bgrid-template-columns\s*:\s*10rem\s+minmax\(\s*0\s*,\s*1fr\s*\)\s*[;}]/i),
+      need('Fließende Überschrift mit Unter- und Obergrenze',/\.mission-card\s+h2\s*\{[^{}]*\bfont-size\s*:\s*clamp\(\s*1\.25rem\s*,\s*1rem\s+\+\s+1cqi\s*,\s*2rem\s*\)\s*[;}]/i,/\.mission-card\s+h2\s*\{/i),
+      bad(/@media\b/i,'Beide Karten sehen denselben Viewport. Entscheide nach der Breite ihres jeweiligen Containers.')
+    ],
+    solution:L('.mission-slot {','  container: mission / inline-size;','}','','.mission-card {','  display: grid;','  grid-template-columns: minmax(0, 1fr);','  gap: 1rem;','}','','.mission-card h2 {','  font-size: clamp(1.25rem, 1rem + 1cqi, 2rem);','}','','@container mission (min-width: 32rem) {','  .mission-card {','    grid-template-columns: 10rem minmax(0, 1fr);','  }','}'),
+    hint:'Der Slot liefert die Breite, sein Kind reagiert darauf. Bei einem 480px breiten Slot und einem 640px breiten Slot sind bei 16px Wurzelschriftgröße verschiedene Layouts zu erwarten.',
+    why:'Die Media Query schaut aufs ganze Fenster. Die Container Query unterscheidet zwei unterschiedlich breite Instanzen derselben Komponente. Bei 16px Wurzelschriftgröße sind 32rem gleich 512px; darunter bleibt die Karte einspaltig.'},
+  {id:'css-w8',modules:['css-m2'],lesson:'css-m2-l4',level:'mittel',type:'write',language:'css',rows:17,
+    title:'Bestätigung ohne unnötige Bewegung',
+    text:'Eine Karte mit der Klasse .is-saved bestätigt das Speichern. Der Text „Gespeichert“ steht bereits im HTML. Der Farbeffekt soll immer sichtbar sein, die Bewegung nur ohne Reduktionswunsch.',
+    details:['Behalte den grünen Rahmen über border-color: #247248 in .save-card.is-saved außerhalb der Media Query.','Verschiebe transition: transform 160ms ease und transform: translateY(-0.25rem) in @media (prefers-reduced-motion: no-preference). Setze transition auf .save-card, transform nur auf .save-card.is-saved.','Nutze weder transition: all noch !important.'],
+    starter:L('.save-card {','  border: 2px solid #6b7280;','  transition: all 160ms ease;','}','','.save-card.is-saved {','  border-color: #247248;','  transform: translateY(-0.25rem);','}'),
+    rules:[
+      need('Grüner Rahmen vor der Bewegungsabfrage',/\.save-card\.is-saved\s*\{[^{}]*\bborder-color\s*:\s*#247248\s*;?\s*\}\s*@media/i, /\.save-card\.is-saved\s*\{/i),
+      need('Transition nur für transform und nur ohne Reduktionswunsch',/@media\s*\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)\s*\{\s*\.save-card\s*\{\s*transition\s*:\s*transform\s+160ms\s+ease\s*;?\s*\}/i),
+      need('Nur die gespeicherte Karte bewegt sich innerhalb derselben Abfrage',/@media\s*\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)\s*\{\s*\.save-card\s*\{[^{}]*\}\s*\.save-card\.is-saved\s*\{\s*transform\s*:\s*translateY\(\s*-0?\.25rem\s*\)\s*;?\s*\}\s*\}/i),
+      bad(/\.save-card\s*\{[^{}]*\btransition\s*:\s*all\b|!\s*important/i,'Beschränke die Bewegung gezielt auf transform, ohne !important.'),
+      bad(/\b(?:transition|transform)\s*:[^{}]*\}\s*(?:\.save-card\.is-saved\s*\{[^{}]*\}\s*)?@media/i,'Vor der Media Query bleibt der Standardzustand bewegungsfrei.')
+    ],
+    solution:L('.save-card {','  border: 2px solid #6b7280;','}','','.save-card.is-saved {','  border-color: #247248;','}','','@media (prefers-reduced-motion: no-preference) {','  .save-card {','    transition: transform 160ms ease;','  }','','  .save-card.is-saved {','    transform: translateY(-0.25rem);','  }','}'),
+    hint:'Schreibe zuerst das vollständige Feedback ohne Bewegung. Ergänze die Bewegung als optionalen zweiten Schritt in no-preference.',
+    why:'Bei reduzierter Bewegung bleiben Text und Rahmen als Bestätigung erhalten. Eine gezielte Transition verändert nur die Position; die Rahmenfarbe wechselt sofort.'},
+  {id:'css-w9',modules:['css-m2'],lesson:'css-m2-l2',level:'schwer',type:'write',language:'css',rows:20,
+    title:'Nur das fehlerhafte Formularfeld hervorheben',
+    text:'Für eine E-Mail und einen Titel gibt es je einen eigenen .field-Bereich mit <input> und einer Fehlermeldung. Markiere nur den Bereich mit einem ungültigen Feld nach Benutzerinteraktion. Der Rahmen des Tastaturfokus bleibt separat am Input sichtbar.',
+    details:['Blende die vorhandenen .field-error-Texte mit display: none aus.','Nutze .field:has(input:user-invalid) für einen dunkelroten linken Rahmen: border-inline-start: 4px solid #a6211b.','Zeige .field-error nur unter diesem Selektor mit display: block.','Ergänze für .field input:focus-visible einen blauen outline-Rahmen: 3px solid #1955bb mit outline-offset: 3px.'],
+    starter:L('.field {','  padding: 0.75rem;','}','','.field-error {','  display: block;','}','','.field:has(input:invalid) {','  border-inline-start: 4px solid #a6211b;','}','','/* Ergänze Fehlertext und Tastaturfokus. */'),
+    rules:[
+      need('Fehlertext im Ausgangszustand ausgeblendet',/(?:^|\})\s*\.field-error\s*\{\s*display\s*:\s*none\s*[;}]/i,/\.field-error\b/i),
+      need('Linker Rahmen an dem Bereich mit benutzerseitig ungültigem Input',/\.field:has\(\s*input:user-invalid\s*\)\s*\{[^{}]*\bborder-inline-start\s*:\s*4px\s+solid\s+#a6211b\s*[;}]/i,/\.field:has\(/i),
+      need('Nur der betroffene Bereich zeigt seinen Fehlertext',/\.field:has\(\s*input:user-invalid\s*\)\s+\.field-error\s*\{[^{}]*\bdisplay\s*:\s*block\s*[;}]/i),
+      need('Sichtbarer Fokus am Input mit Abstand',/\.field\s+input:focus-visible\s*\{(?=[^{}]*\boutline\s*:\s*3px\s+solid\s+#1955bb\s*[;}])(?=[^{}]*\boutline-offset\s*:\s*3px\s*[;}])[^{}]*\}/i),
+      bad(/:invalid\b/i,':invalid trifft schon auf leere Pflichtfelder beim Laden zu. Verwende hier :user-invalid.'),
+      bad(/\boutline\s*:\s*(?:none|0)\s*[;}]|!\s*important/i,'Lass den Fokus sichtbar und löse die Zustände mit den passenden Selektoren.')
+    ],
+    solution:L('.field {','  padding: 0.75rem;','}','','.field-error {','  display: none;','}','','.field:has(input:user-invalid) {','  border-inline-start: 4px solid #a6211b;','}','','.field:has(input:user-invalid) .field-error {','  display: block;','}','','.field input:focus-visible {','  outline: 3px solid #1955bb;','  outline-offset: 3px;','}'),
+    hint:'Lies :has() von außen nach innen: Wähle den .field-Bereich, der ein input:user-invalid enthält. Darin kannst du anschließend den Fehlertext erreichen.',
+    why:'Ein unberührtes Pflichtfeld kann schon ungültig sein, ohne sofort einen Fehler anzeigen zu müssen. Der sichtbare Text erklärt das Problem zusätzlich zum roten Rahmen. CSS ersetzt weder die Formularprüfung noch die Anbindung des Fehlertexts an das Feld im HTML.'}
 ];
 W.add('css',tasks);
 })();

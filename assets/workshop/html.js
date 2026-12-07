@@ -86,7 +86,69 @@ var tasks=[
     ],
     solution:L('<form>','  <fieldset>','    <legend>Lernzeit wählen</legend>','    <input type="radio" id="morning" name="session" value="morning" required>','    <label for="morning">Vormittag</label>','    <input type="radio" id="evening" name="session" value="evening">','    <label for="evening">Abend</label>','  </fieldset>','  <button type="submit">Termin wählen</button>','</form>'),
     hint:'Radio-Buttons mit demselben Namen im selben Formular bilden eine Gruppe. value trennt die beiden Formularwerte.',
-    why:'Die Gruppe begrenzt die Auswahl auf einen Termin. required auf einem Gruppenmitglied verhindert im Browser das Absenden ohne Auswahl. Eine echte Anmeldung oder Serverprüfung ist nicht Teil dieser Aufgabe.'}
+    why:'Die Gruppe begrenzt die Auswahl auf einen Termin. required auf einem Gruppenmitglied verhindert im Browser das Absenden ohne Auswahl. Eine echte Anmeldung oder Serverprüfung ist nicht Teil dieser Aufgabe.'},
+  {id:'html-w6',modules:['html-m2'],lesson:'html-m2-l1',level:'mittel',type:'write',language:'html',rows:12,
+    title:'Ein anderer Bildausschnitt fürs Handy',
+    text:'Das Lernjournal zeigt ein Panorama. Bis einschließlich 30rem soll ein quadratischer Ausschnitt desselben Motivs erscheinen. Die Dateinamen sind Platzhalter für die Übung.',
+    details:['Umschließe das Bild mit <picture>. Setze davor ein <source> mit media="(max-width: 30rem)" und srcset="library-square.jpg".','Der mobile Ausschnitt ist 480 × 480 Pixel. Trage beide Maße am <source> ein.','Das <img> behält library-wide.jpg und den Alternativtext. Ergänze width="960" und height="540".'],
+    starter:'<img src="library-wide.jpg" alt="Zwei Lernende an einem Tisch in der Bibliothek">',
+    rules:[
+      need('<picture> mit <source> vor dem <img>',/<picture\s*>\s*<source\b[^>]*>\s*<img\b[^>]*>\s*<\/picture>/i),
+      need('Quadratischer Ausschnitt und Maße am mobilen <source>',/<source\b(?=[^>]*\smedia\s*=\s*["']\s*\(\s*max-width\s*:\s*30rem\s*\)\s*["'])(?=[^>]*\ssrcset\s*=\s*["']library-square\.jpg["'])(?=[^>]*\swidth\s*=\s*["']480["'])(?=[^>]*\sheight\s*=\s*["']480["'])[^>]*>/i,/<source\b/i),
+      need('Panorama, Alternativtext und Maße am <img>',/<img\b(?=[^>]*\ssrc\s*=\s*["']library-wide\.jpg["'])(?=[^>]*\salt\s*=\s*["']Zwei Lernende an einem Tisch in der Bibliothek["'])(?=[^>]*\swidth\s*=\s*["']960["'])(?=[^>]*\sheight\s*=\s*["']540["'])[^>]*>/i,/<img\b/i),
+      bad(/<source\b[^>]*\ssrc\s*=/i,'In <picture> verwendet <source> das Attribut srcset, nicht src.')
+    ],
+    solution:L('<picture>','  <source media="(max-width: 30rem)" srcset="library-square.jpg" width="480" height="480">','  <img src="library-wide.jpg" alt="Zwei Lernende an einem Tisch in der Bibliothek" width="960" height="540">','</picture>'),
+    hint:'Das <source> beschreibt die Ausnahme. Das <img> ist der Standard und trägt den Alternativtext für beide Ausschnitte.',
+    why:'Art Direction wechselt das Motivformat statt bloß die Auflösung. Die passenden Maße für beide Ausschnitte helfen dem Browser, schon vor dem Laden das richtige Seitenverhältnis zu reservieren.'},
+  {id:'html-w7',modules:['html-m2'],lesson:'html-m2-l3',level:'schwer',type:'write',language:'html',rows:14,
+    title:'Tastenkürzel als natives Popover',
+    text:'Ergänze die Hilfebox für eine Übungsseite. Sie soll per Button aufgehen und sich ausdrücklich per Schließen-Button oder per Escape schließen lassen – ohne JavaScript.',
+    details:['Der erste Button hat type="button" und popovertarget="shortcuts"; behalte den Text „Tastenkürzel anzeigen“.','Gib dem <section> id="shortcuts", popover="auto" und aria-labelledby="shortcuts-title". Gib der Überschrift diese ID.','Ergänze am Ende der Sektion einen Button „Schließen“ mit type="button", demselben popovertarget und popovertargetaction="hide".'],
+    starter:L('<button>Tastenkürzel anzeigen</button>','<section>','  <h2>Tastenkürzel</h2>','  <p>Mit Tab springst du zum nächsten Bedienelement.</p>','</section>'),
+    rules:[
+      need('Öffner mit type="button" und Ziel shortcuts',/<button\b(?=[^>]*\stype\s*=\s*["']button["'])(?=[^>]*\spopovertarget\s*=\s*["']shortcuts["'])[^>]*>\s*Tastenkürzel anzeigen\s*<\/button>\s*<section\b/i,/<button\b/i),
+      need('Benanntes Auto-Popover mit zugehöriger Überschrift',/<section\b(?=[^>]*\sid\s*=\s*["']shortcuts["'])(?=[^>]*\spopover\s*=\s*["']auto["'])(?=[^>]*\saria-labelledby\s*=\s*["']shortcuts-title["'])[^>]*>\s*<h2\s+id\s*=\s*["']shortcuts-title["']\s*>\s*Tastenkürzel\s*<\/h2>/i,/<section\b/i),
+      need('Expliziter Schließen-Button nach dem Hilfetext im Popover',/<\/h2>\s*<p\s*>\s*Mit Tab springst du zum nächsten Bedienelement\.\s*<\/p>\s*<button\b(?=[^>]*\stype\s*=\s*["']button["'])(?=[^>]*\spopovertarget\s*=\s*["']shortcuts["'])(?=[^>]*\spopovertargetaction\s*=\s*["']hide["'])[^>]*>\s*Schließen\s*<\/button>\s*<\/section>/i),
+      bad(/<script\b|\sonclick\s*=/i,'Verwende die nativen HTML-Attribute statt JavaScript.'),
+      bad(/<button\b[^>]*\spopovertargetaction\s*=\s*["']hide["'][^>]*>\s*Tastenkürzel anzeigen/i,'Der erste Button muss öffnen können. hide gehört nur an den Schließen-Button.')
+    ],
+    solution:L('<button type="button" popovertarget="shortcuts">Tastenkürzel anzeigen</button>','<section id="shortcuts" popover="auto" aria-labelledby="shortcuts-title">','  <h2 id="shortcuts-title">Tastenkürzel</h2>','  <p>Mit Tab springst du zum nächsten Bedienelement.</p>','  <button type="button" popovertarget="shortcuts" popovertargetaction="hide">Schließen</button>','</section>'),
+    hint:'popovertarget bekommt die ID ohne #. Ohne popovertargetaction schaltet der erste Button zwischen offen und geschlossen um; hide schließt gezielt.',
+    why:'Ein Auto-Popover unterstützt Escape und das Schließen per Klick außerhalb. Anders als ein modaler Dialog sperrt es den Rest der Seite nicht. aria-labelledby gibt der Sektion den Namen ihrer sichtbaren Überschrift.'},
+  {id:'html-w8',modules:['html-m2'],lesson:'html-m2-l2',level:'mittel',type:'write',language:'html',rows:15,
+    title:'Der Lernplan bekommt einen richtigen Kopfbereich',
+    text:'Die Seite ist im Browser-Tab kaum wiederzuerkennen und soll auch auf dem Handy normal skalieren. Vervollständige den Kopfbereich der vorhandenen Seite.',
+    details:['Behalte lang="de" und die sichtbare Überschrift bei. Gib dem Tab den Titel „Wochenplan – Lernjournal“.','Setze <meta charset="utf-8"> als erstes Element in <head>. Ergänze ein Viewport-Meta-Tag mit width=device-width und initial-scale=1.','Ergänze genau eine Meta-Beschreibung mit dem Text „Plane deine Lernwoche mit kurzen Übungseinheiten.“.'],
+    starter:L('<!doctype html>','<html lang="de">','<head>','  <title>Seite</title>','</head>','<body>','  <h1>Wochenplan</h1>','</body>','</html>'),
+    rules:[
+      need('Deutsches Dokument mit UTF-8 als erstem Eintrag in <head>',/<!doctype\s+html>\s*<html\s+lang\s*=\s*["']de["']\s*>\s*<head\s*>\s*<meta\s+charset\s*=\s*["']utf-8["']\s*\/?>/i,/<head\b/i),
+      need('Passender Tabtitel im Kopfbereich',/<head\s*>(?:(?!<\/head>)[\s\S])*?<title\s*>\s*Wochenplan – Lernjournal\s*<\/title>/i,/<title\b/i),
+      need('Viewport für Gerätebreite und Startzoom 1 im Kopfbereich',/<head\s*>(?:(?!<\/head>)[\s\S])*?<meta\b(?=[^>]*\sname\s*=\s*["']viewport["'])(?=[^>]*\scontent\s*=\s*["']\s*(?:width=device-width\s*,\s*initial-scale=1|initial-scale=1\s*,\s*width=device-width)\s*["'])[^>]*>/i),
+      need('Passende Meta-Beschreibung im Kopfbereich',/<head\s*>(?:(?!<\/head>)[\s\S])*?<meta\b(?=[^>]*\sname\s*=\s*["']description["'])(?=[^>]*\scontent\s*=\s*["']Plane deine Lernwoche mit kurzen Übungseinheiten\.["'])[^>]*>/i),
+      need('Sichtbare Überschrift im Seiteninhalt',/<body\s*>\s*<h1\s*>\s*Wochenplan\s*<\/h1>/i),
+      bad(/<meta\b[^>]*\sname\s*=\s*["']description["'][^>]*>(?=[\s\S]*<meta\b[^>]*\sname\s*=\s*["']description["'])/i,'Die Seite braucht nur eine Meta-Beschreibung.'),
+      bad(/\buser-scalable\s*=\s*(?:no|0)\b/i,'Der Zoom soll auf dem Handy möglich bleiben.')
+    ],
+    solution:L('<!doctype html>','<html lang="de">','<head>','  <meta charset="utf-8">','  <title>Wochenplan – Lernjournal</title>','  <meta name="viewport" content="width=device-width, initial-scale=1">','  <meta name="description" content="Plane deine Lernwoche mit kurzen Übungseinheiten.">','</head>','<body>','  <h1>Wochenplan</h1>','</body>','</html>'),
+    hint:'Der Tabtitel gehört in <title>; die sichtbare Überschrift bleibt im <body>. Viewport und Beschreibung haben je ein eigenes <meta>.',
+    why:'Die Metadaten helfen dem Browser beim Dekodieren und Anzeigen. Eine Beschreibung hält das Thema der Seite fest; Suchmaschinen können für ihr Snippet auch einen anderen Text wählen.'},
+  {id:'html-w9',modules:['html-m2'],lesson:'html-m2-l4',level:'schwer',type:'write',language:'html',rows:23,
+    title:'Mit einem Sprunglink am Menü vorbei',
+    text:'Wer per Tastatur lernt, soll nicht bei jedem Aufruf alle Menüpunkte durchlaufen müssen. Rüste die Seite mit einem Sprunglink und klar benannten Navigationsbereichen nach.',
+    details:['Setze als erstes Element in <body> den sichtbaren Link „Zum Lerninhalt“ mit href="#learning-content“.','Gib dem vorhandenen <main> id="learning-content" und tabindex="-1". Die Überschrift bleibt im Hauptinhalt.','Benenne die Navigation im <header> per aria-label="Hauptnavigation" und die im <footer> per aria-label="Service-Navigation". Behalte ihre Links bei.'],
+    starter:L('<body>','  <header>','    <nav><a href="/lessons">Lektionen</a></nav>','  </header>','  <main>','    <h1>Deine Lernwoche</h1>','  </main>','  <footer>','    <nav><a href="/help">Hilfe</a></nav>','  </footer>','</body>'),
+    rules:[
+      need('Sprunglink als erstes Element im Body',/<body\s*>\s*<a\b[^>]*\shref\s*=\s*["']#learning-content["'][^>]*>\s*Zum Lerninhalt\s*<\/a>/i,/<body\b/i),
+      need('Fokussierbares Sprungziel mit Überschrift im <main>',/<main\b(?=[^>]*\sid\s*=\s*["']learning-content["'])(?=[^>]*\stabindex\s*=\s*["']-1["'])[^>]*>\s*<h1\s*>\s*Deine Lernwoche\s*<\/h1>/i,/<main\b/i),
+      need('Hauptnavigation mit Lektionslink im Header',/<header\s*>\s*<nav\b[^>]*\saria-label\s*=\s*["']Hauptnavigation["'][^>]*>\s*<a\s+href\s*=\s*["']\/lessons["']\s*>\s*Lektionen\s*<\/a>\s*<\/nav>\s*<\/header>/i,/<header\b/i),
+      need('Service-Navigation mit Hilfelink im Footer',/<footer\s*>\s*<nav\b[^>]*\saria-label\s*=\s*["']Service-Navigation["'][^>]*>\s*<a\s+href\s*=\s*["']\/help["']\s*>\s*Hilfe\s*<\/a>\s*<\/nav>\s*<\/footer>/i,/<footer\b/i),
+      bad(/\stabindex\s*=\s*["']?0*[1-9]\d*(?=["'\s>])/i,'Positive tabindex-Werte verändern die natürliche Reihenfolge. Das Sprungziel braucht nur -1.'),
+      bad(/<a\b[^>]*\shref\s*=\s*["']#learning-content["'][^>]*>\s*Zum Lerninhalt\s*<\/a>/i,'Der Sprunglink braucht sein Ziel im selben Dokument.',/<main\b[^>]*\sid\s*=\s*["']learning-content["']/i)
+    ],
+    solution:L('<body>','  <a href="#learning-content">Zum Lerninhalt</a>','  <header>','    <nav aria-label="Hauptnavigation"><a href="/lessons">Lektionen</a></nav>','  </header>','  <main id="learning-content" tabindex="-1">','    <h1>Deine Lernwoche</h1>','  </main>','  <footer>','    <nav aria-label="Service-Navigation"><a href="/help">Hilfe</a></nav>','  </footer>','</body>'),
+    hint:'Das # steht im href, nicht in der ID. tabindex="-1" macht den Hauptbereich zum Fokusziel, ohne ihn in die normale Tab-Reihenfolge aufzunehmen.',
+    why:'Der Sprunglink überspringt wiederkehrende Navigation. Unterschiedliche Namen helfen, beide Navigationsbereiche bei der Landmarken-Navigation auseinanderzuhalten.'}
 ];
 W.add('html',tasks);
 })();
