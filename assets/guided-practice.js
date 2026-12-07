@@ -434,17 +434,42 @@ async function rpPracticeRun(task){
 
 /* ---------- Ansicht ---------- */
 /* Modulbezug und Aufgabenliste der Werkstatt (je Modul mindestens eine Aufgabe). */
+/* Lektionstitel aus dem Katalog; im eingeschränkten Lernpfad kann eine Lektion fehlen, dann bleibt nur die ID. */
+function rpLessonTitle(id){var l=rpCatalog.lessons.find(function(x){return x.id===id;});return l?l.title:'';}
+function rpVideoTitle(task){
+  var list=task.video&&task.lesson?((window.RP_LESSON_VIDEOS||{})[task.lesson]||[]):[];
+  var hit=list.find(function(v){return v.id===task.video;});
+  if(hit)return hit.title;
+  /* Videos können an einer anderen Lektion hängen als die Aufgabe; dann alle Lektionen durchsuchen. */
+  var all=window.RP_LESSON_VIDEOS||{};
+  for(var k in all){var v=all[k].find(function(x){return x.id===task.video;});if(v)return v.title;}
+  return task.video?'Video zur Lektion':'';
+}
 function rpModuleLabel(task){
   var ids=task.modules||(task.module?[task.module]:[]);
   var titles=ids.map(function(id){var m=rpCatalog.modules.find(function(x){return x.id===id;});return m?m.title:'';}).filter(Boolean);
-  return titles.length?'<p class="gp-module"><span class="gp-module-lbl">Modul</span> '+esc(titles.join(' · '))+'</p>':'';
+  var h=titles.length?'<p class="gp-module"><span class="gp-module-lbl">Modul</span> '+esc(titles.join(' · '))+'</p>':'';
+  var lesson=task.lesson&&rpLessonTitle(task.lesson);
+  if(lesson)h+='<p class="gp-module gp-lesson"><span class="gp-module-lbl">Lektion</span> '+esc(lesson)+'</p>';
+  if(task.video)h+='<p class="gp-module gp-video"><span class="gp-module-lbl">Video</span> '+esc(rpVideoTitle(task))+'</p>';
+  return h;
 }
-function rpTaskListHtml(track,tasks){
+/* Aufgabenliste: Videoaufgaben zuerst als eigene Gruppe, danach nach Lektion gruppiert. */
+function rpTaskGroup(task){
+  if(task.video)return 'Begleitaufgaben: '+rpVideoTitle(task);
+  var title=task.lesson&&rpLessonTitle(task.lesson);
+  return title?'Lektion: '+title:'Weitere Aufgaben';
+}
+function rpTaskListHtml(track,tasks,keyOf){
   if(tasks.length<2)return '';
-  return '<details class="gp-tasklist"><summary>Alle Aufgaben dieser Spur ('+tasks.length+')</summary><ol>'+tasks.map(function(t,i){
-    var done=!!state.solved['workshop:'+track.id+':'+t.id];
+  var groups=[],byName={};
+  tasks.forEach(function(t,i){var g=rpTaskGroup(t);if(!byName[g]){byName[g]=[];groups.push(g);}byName[g].push(i);});
+  var item=function(i){
+    var t=tasks[i],done=!!state.solved[keyOf(t,i)];
     return '<li><button type="button" class="gp-go" data-onclick="rpPracticeGo('+i+')"'+(i===rpPractice.index?' aria-current="step"':'')+'>'+esc(t.title)+(t.level?' · '+esc(t.level):'')+(done?'<span aria-hidden="true"> ✓</span><span class="gp-sr"> – gelöst</span>':'')+'</button></li>';
-  }).join('')+'</ol></details>';
+  };
+  var body=groups.length>1?groups.map(function(g){return '<li class="gp-taskgroup"><p class="gp-taskgroup-title">'+esc(g)+'</p><ol>'+byName[g].map(item).join('')+'</ol></li>';}).join(''):tasks.map(function(t,i){return item(i);}).join('');
+  return '<details class="gp-tasklist"><summary>Alle Aufgaben dieser Spur ('+tasks.length+')</summary><ol>'+body+'</ol></details>';
 }
 
 function rpRenderPractice(){
@@ -463,7 +488,7 @@ function rpRenderPractice(){
   var result=rpPractice.result[key];
   h+='<div class="gp-workbench'+(rpPractice.won[key]?' gp-solved':'')+'"><section class="gp-instructions"><p class="badge topic">'+esc(track.title)+(werkstatt?' · Werkstatt':'')+' · Schritt '+(rpPractice.index+1)+' / '+tasks.length+(task.level?' · '+esc(task.level):'')+'</p><h2>'+esc(task.title)+'</h2>'+rpModuleLabel(task)+'<p>'+esc(track.intro)+'</p><p><strong>Dein Auftrag:</strong> '+esc(task.text)+'</p>'+
      (task.details?'<ul class="gp-details">'+task.details.map(function(d){return '<li>'+esc(d)+'</li>';}).join('')+'</ul>':'')+
-     (werkstatt?rpTaskListHtml(track,tasks):'')+
+     rpTaskListHtml(track,tasks,function(t,i){return werkstatt?'workshop:'+track.id+':'+t.id:'guided:'+track.id+':'+i;})+
      '<div id="gpChecklist">'+(werkstatt?rpChecklistHtml(task,result):'')+'</div>'+
      '<p><a href="'+esc(track.source)+'" target="_blank" rel="noopener noreferrer">Offizielle Vertiefung</a></p><p>'+(state.solved[key]?'Bereits bearbeitet – Wiederholung möglich.':'Noch offen.')+'</p></section><section class="gp-editor">';
   if(task.type==='run'||task.type==='write'){

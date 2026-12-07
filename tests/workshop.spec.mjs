@@ -46,7 +46,7 @@ test('Spuren ohne geführte Aufgaben öffnen direkt die Werkstatt',async({page})
   await page.evaluate(()=>{rpChoosePath('all');rpPracticeStart('docker');});
   await expect(page.getByRole('heading',{level:2,name:'Gehärtetes Multi-Stage-Dockerfile'})).toBeVisible();
   await expect(page.getByRole('heading',{level:1,name:'Geführte Codewerkstatt'})).toBeVisible();
-  await expect(page.locator('.gp-module')).toContainText('Docker');
+  await expect(page.locator('.gp-module:not(.gp-lesson):not(.gp-video)')).toContainText('Docker');
 });
 
 test('Jede Musterlösung der Werkstatt besteht und zeigt keine rote Markierung',async({page})=>{
@@ -167,3 +167,28 @@ for(const width of [320,390]){
     expect(small).toEqual([]);
   });
 }
+
+test('HTML und CSS: Videoaufgaben stehen vorn, jede Aufgabe gehört zu einer Lektion, die Liste ist nach Lektionen gruppiert',async({page})=>{
+  await page.goto('/');await page.waitForFunction(()=>window.RP_APP_READY);
+  const result=await page.evaluate(async()=>{
+    rpChoosePath('all');const out={};
+    for(const id of ['html','css']){
+      await rpPracticeLoadWorkshop(id);
+      const tasks=window.RP_WORKSHOP[id],guided=RP_PRACTICE_TRACKS.find(t=>t.id===id).tasks;
+      const firstOther=tasks.findIndex(t=>!t.video),lastVideo=tasks.map(t=>!!t.video).lastIndexOf(true);
+      out[id]={videos:tasks.filter(t=>t.video).length,videosFirst:lastVideo<firstOther,
+        missing:tasks.concat(guided).filter(t=>!t.lesson||!lessonById(t.lesson)).map(t=>t.id||t.title),
+        guidedDetails:guided.every(t=>t.details&&t.details.length)};
+    }
+    return out;
+  });
+  expect(result).toEqual({html:{videos:5,videosFirst:true,missing:[],guidedDetails:true},css:{videos:10,videosFirst:true,missing:[],guidedDetails:true}});
+  await openWorkshop(page,'css');
+  await expect(page.locator('.gp-video')).toContainText('CSS Full Course');
+  await expect(page.locator('.gp-lesson')).toContainText('Selektoren');
+  const groups=await page.locator('.gp-taskgroup-title').allTextContents();
+  expect(groups[0]).toContain('Begleitaufgaben');
+  expect(groups.some(g=>g.startsWith('Lektion: Flexbox'))).toBe(true);
+  await page.getByRole('button',{name:/^Geführt ·/}).click();
+  await expect(page.locator('.gp-lesson')).toContainText('Boxmodell');
+});
