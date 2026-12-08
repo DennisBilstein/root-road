@@ -56,7 +56,10 @@ test('Besucher mit gewähltem Lernpfad, Lernstand oder Adress-Einstieg bekommen 
 for(const [name,size] of [['mobil',{width:390,height:844}],['Desktop',{width:1280,height:800}]]){
   test('Beim Wechsel von der Vorschau zur App verschiebt sich nichts ('+name+')',async({page})=>{
     await page.setViewportSize(size);
-    await page.addInitScript(()=>{window.__shifts=[];new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.__shifts.push({value:e.value,sources:e.sources.map(s=>s.node&&(s.node.id||s.node.className||s.node.nodeName))});}).observe({type:'layout-shift',buffered:true});});
+    await page.addInitScript(()=>{window.__shifts=[];new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.__shifts.push({value:e.value,sources:e.sources.map(s=>{const n=s.node,el=n&&(n.nodeType===3?n.parentElement:n);
+      // Bei Fehlern zeigt die Meldung, welcher Text wo stand: Element, Text, vorher/nachher (y, Höhe, Breite).
+      return {el:el&&(el.tagName+(el.id?'#'+el.id:'')+(typeof el.className==='string'&&el.className?'.'+el.className.split(' ')[0]:'')+' < '+(el.parentElement?.id||el.parentElement?.className||el.parentElement?.tagName)),text:n&&n.textContent.trim().slice(0,30),
+        from:[s.previousRect.y,s.previousRect.height,s.previousRect.width].map(Math.round),to:[s.currentRect.y,s.currentRect.height,s.currentRect.width].map(Math.round)};})});}).observe({type:'layout-shift',buffered:true});});
     await page.goto('/');
     await page.waitForFunction(()=>window.RP_APP_READY);
     await page.waitForTimeout(800);
