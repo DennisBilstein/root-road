@@ -3,7 +3,7 @@
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
 var sqlSchema=['Gegeben ist die Tabelle users(id BIGINT UNSIGNED, name VARCHAR(80)).'];
 var tasks=[
-  {id:'mariadb-w1',modules:['mariadb-m1'],level:'schwer',type:'write',language:'sql',rows:16,
+  {id:'mariadb-w1',modules:['mariadb-m1'],lesson:'mariadb-m1-l2',level:'schwer',type:'write',language:'sql',rows:16,
     title:'Tabelle mit Integrität anlegen',
     text:'Schreibe das CREATE TABLE für learning_tasks so, dass die Datenbank selbst ungültige Daten verhindert.',
     details:sqlSchema.concat(['Spalten: id (ganze Zahl, automatisch hochzählend, Primärschlüssel), owner_id (Pflicht, verweist auf users.id), title (Text bis 120 Zeichen, Pflicht), minutes (ganze Zahl, Pflicht, mindestens 1), done (0 oder 1, Standard 0), created_at (Zeitstempel, Standard: jetzt).','Löscht man einen Besitzer, werden seine Aufgaben mit gelöscht. Für die häufige Abfrage „offene Aufgaben je Besitzer“ braucht es einen Index auf (owner_id, done).']),
@@ -24,7 +24,7 @@ var tasks=[
     solution:L('CREATE TABLE learning_tasks (','  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,','  owner_id BIGINT UNSIGNED NOT NULL,','  title VARCHAR(120) NOT NULL,','  minutes INT NOT NULL,','  done TINYINT(1) NOT NULL DEFAULT 0,','  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,','  PRIMARY KEY (id),','  CONSTRAINT chk_minutes CHECK (minutes >= 1),','  CONSTRAINT fk_tasks_owner FOREIGN KEY (owner_id) REFERENCES users (id) ON DELETE CASCADE,','  INDEX idx_owner_done (owner_id, done)',') ENGINE=InnoDB;'),
     hint:'Regeln, die immer gelten müssen, gehören in die Tabelle: NOT NULL, CHECK, FOREIGN KEY. Die Anwendung allein kann sie nicht garantieren.',
     why:'Constraints schützen auch vor anderen schreibenden Clients und vor Fehlern in der Anwendung. CHECK wird erst ab MariaDB 10.2 durchgesetzt – Zielversion prüfen.'},
-  {id:'mariadb-w2',modules:['mariadb-m2'],level:'schwer',type:'write',language:'sql',rows:14,
+  {id:'mariadb-w2',modules:['mariadb-m2'],lesson:'mariadb-m2-l8',level:'schwer',type:'write',language:'sql',rows:14,
     title:'Auswertung mit JOIN, GROUP BY und HAVING',
     text:'Schreibe eine Abfrage: Welche Besitzer haben mindestens drei offene Aufgaben, und wie viele Minuten sind das insgesamt?',
     details:sqlSchema.concat(['learning_tasks(id, owner_id, title, minutes, done, created_at). done = 0 heißt offen.','Ausgabe: name, Anzahl offener Aufgaben als open_tasks, Summe der Minuten als total_minutes. Sortiert nach total_minutes absteigend, höchstens 10 Zeilen.']),
@@ -47,7 +47,7 @@ var tasks=[
 ];
 W.add('mariadb',tasks);
 W.add('mariadb',[
-{id:'mariadb-w3',modules:['mariadb-m2'],level:'schwer',type:'write',language:'sql',rows:28,
+{id:'mariadb-w3',modules:['mariadb-m2'],lesson:'mariadb-m2-l1',level:'schwer',type:'write',language:'sql',rows:28,
   title:'Fensterfunktionen: Top 2 je Besitzer und laufende Summe',
   text:'Gegeben sind die Tabellen besitzer(id, name) und aufgabe(id, besitzer_id, titel, minuten, erledigt_am DATE). Schreibe zwei Abfragen.',
   details:['Abfrage 1: je Besitzer die zwei Aufgaben mit den meisten Minuten (bei Gleichstand die kleinere id zuerst). Nutze eine WITH-Klausel (CTE) mit ROW_NUMBER() OVER (PARTITION BY besitzer_id ORDER BY minuten DESC, id) als rang und filtere außerhalb mit WHERE rang <= 2.','Ausgabespalten: name, titel, minuten, rang, sortiert nach name, rang. Besitzer ohne Aufgaben erscheinen nicht (INNER JOIN).','Abfrage 2: laufende Summe der Minuten pro Besitzer nach erledigt_am: SUM(minuten) OVER (PARTITION BY besitzer_id ORDER BY erledigt_am, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS summe, nur Aufgaben mit erledigt_am IS NOT NULL.','Ausgabespalten: besitzer_id, erledigt_am, minuten, summe, sortiert nach besitzer_id, erledigt_am, id.','Beide Abfragen mit Semikolon beenden. Kein SELECT *.'],
@@ -111,4 +111,177 @@ W.add('mariadb',[
   hint:'Der Cursor ist die Sortierposition der letzten Zeile. Die nächste Seite beginnt unmittelbar dahinter – ohne die vorherigen Zeilen noch einmal zu lesen.',
   why:'OFFSET wird mit jeder Seite langsamer und liefert bei laufenden Änderungen doppelte oder fehlende Zeilen. Keyset-Paginierung bleibt gleich schnell und stabil, weil der Index direkt an die Position springt.'}
 ]);
+var tasks_mariadb=[
+  {id:'mariadb-x1',modules:['mariadb-m1'],lesson:'mariadb-m1-l1',level:'leicht',type:'write',language:'sql',rows:8,
+    title:'Lerninstanz im Protokoll festhalten',
+    text:'Du richtest für den Kurs eine eigene MariaDB-Instanz in einem Container ein. Ein Kollege bekommt mit demselben Skript andere Ergebnisse, weil seine Instanz eine andere Version und einen anderen SQL-Modus hat. Lies die Eckdaten deiner Instanz aus, ohne etwas zu verändern.',
+    details:['Eine einzige SELECT-Abfrage: VERSION() AS server_version, @@sql_mode AS sql_mode, @@character_set_server AS charset, @@collation_server AS collation_name.','Eine zweite Abfrage zeigt, als wer du angemeldet bist: SELECT CURRENT_USER();','Nur lesen: kein SET GLOBAL und keine Rechtevergabe.'],
+    starter:L('-- Eckdaten der Instanz','SET GLOBAL sql_mode = \'\';'),
+    rules:[
+      need('VERSION() AS server_version',/\bVERSION\s*\(\s*\)\s+AS\s+server_version\b/i),
+      need('@@sql_mode AS sql_mode',/@@(?:(?:SESSION|GLOBAL)\.)?sql_mode\s+AS\s+sql_mode\b/i),
+      need('@@character_set_server AS charset',/@@(?:GLOBAL\.)?character_set_server\s+AS\s+charset\b/i),
+      need('@@collation_server AS collation_name',/@@(?:GLOBAL\.)?collation_server\s+AS\s+collation_name\b/i),
+      need('SELECT CURRENT_USER()',/\bSELECT\s+CURRENT_USER\s*(?:\(\s*\))?\s*;/i),
+      bad(/\bSET\s+(?:GLOBAL|@@GLOBAL|PERSIST)\b/i,'SET GLOBAL ändert die Instanz für alle Verbindungen. Hier wird nur gelesen.'),
+      bad(/\b(?:GRANT|CREATE\s+USER|ALTER\s+USER|DROP)\b/i,'Rechte und Benutzer änderst du hier nicht. Die Aufgabe liest nur.')
+    ],
+    solution:L('SELECT VERSION() AS server_version,','       @@sql_mode AS sql_mode,','       @@character_set_server AS charset,','       @@collation_server AS collation_name;','','SELECT CURRENT_USER();'),
+    hint:'Systemvariablen liest du mit @@name wie eine Spalte. VERSION() und CURRENT_USER() sind Funktionen.',
+    why:'Version, SQL-Modus und Zeichensatz bestimmen, wie dieselbe Anweisung reagiert: Ohne STRICT_TRANS_TABLES schneidet MariaDB zu lange Texte nur mit Warnung ab, statt den Befehl abzulehnen. Ab MariaDB 11.6 ist utf8mb4 mit einer uca1400-Kollation der Standard, ältere Linien starten mit latin1. CURRENT_USER() zeigt das Konto, mit dem der Server dich tatsächlich angemeldet hat, samt Host-Teil. Prüfe manuell: Führe beide Abfragen im mariadb-Client aus und trage die Werte ins Lernprotokoll ein; ein zweiter Lauf liefert dieselben Werte.'},
+
+  {id:'mariadb-x2',modules:['mariadb-m1'],lesson:'mariadb-m1-l3',level:'leicht',type:'write',language:'sql',rows:10,
+    title:'Kunden ohne Bestellung mitzählen',
+    text:'Der Vertrieb will eine Liste aller Kunden mit der Zahl ihrer Bestellungen, auch für Kunden, die noch nie bestellt haben. Die bisherige Abfrage zeigt neue Kunden gar nicht, und nach einem Umbau stand bei ihnen plötzlich 1 statt 0.',
+    details:['Tabellen: customers(id, name) und orders(id, customer_id, created_at).','Nimm alle Kunden mit LEFT JOIN orders. Zähle mit COUNT(o.id) AS order_count, nicht mit COUNT(*): Bei einem Kunden ohne Bestellung liefert der LEFT JOIN eine Zeile mit NULL.','Gruppiere nach c.id, c.name und sortiere nach order_count DESC, dann name.'],
+    starter:L('SELECT c.name, COUNT(*) AS order_count','FROM customers AS c','JOIN orders AS o ON o.customer_id = c.id','GROUP BY c.name;'),
+    rules:[
+      need('LEFT JOIN orders über customer_id',/\bFROM\s+customers\b[\s\S]*\bLEFT\s+(?:OUTER\s+)?JOIN\s+orders\b[^;]*\bON\s+(?:\w+\.customer_id\s*=\s*\w+\.id|\w+\.id\s*=\s*\w+\.customer_id)\b/i,/\bFROM\b/i),
+      need('COUNT(o.id) AS order_count',/\bCOUNT\s*\(\s*\w+\.id\s*\)\s+AS\s+order_count\b/i,/\bSELECT\b/i),
+      need('GROUP BY c.id, c.name',/\bGROUP\s+BY\s+\w+\.id\s*,\s*\w+\.name\b/i,/\bGROUP\b|\bFROM\b/i),
+      need('ORDER BY order_count DESC, name',/\bORDER\s+BY\s+order_count\s+DESC\s*,\s*(?:\w+\.)?name\b/i),
+      bad(/\bCOUNT\s*\(\s*\*\s*\)/i,'COUNT(*) zählt auch die NULL-Zeile des LEFT JOIN. Kunden ohne Bestellung bekämen 1.'),
+      bad(/(?:^|[^\w])(?:INNER\s+)?JOIN\s+orders\b/im,'Ein INNER JOIN lässt Kunden ohne Bestellung weg. Nimm LEFT JOIN.',/\bLEFT\s+(?:OUTER\s+)?JOIN\s+orders\b/i),
+      bad(/\bWHERE\s+\w+\.(?:created_at|customer_id)\b/i,'Eine WHERE-Bedingung auf orders macht aus dem LEFT JOIN wieder einen INNER JOIN.')
+    ],
+    solution:L('SELECT c.name, COUNT(o.id) AS order_count','FROM customers AS c','LEFT JOIN orders AS o ON o.customer_id = c.id','GROUP BY c.id, c.name','ORDER BY order_count DESC, c.name;'),
+    hint:'LEFT JOIN behält jeden Kunden. COUNT(spalte) zählt nur Werte ungleich NULL.',
+    why:'Der LEFT JOIN liefert für einen Kunden ohne Bestellung genau eine Zeile, deren orders-Spalten NULL sind. COUNT(*) zählt Zeilen und meldet 1, COUNT(o.id) zählt nur vorhandene Bestellungen und meldet 0. Die Gruppierung nach c.id trennt zwei Kunden mit gleichem Namen. Prüfe manuell: Lege in einer Wegwerfdatenbank einen Kunden ohne Bestellung an. Er erscheint mit order_count 0.'},
+
+  {id:'mariadb-x3',modules:['mariadb-m1'],lesson:'mariadb-m1-l5',level:'leicht',type:'write',language:'sql',rows:10,
+    title:'Index für „meine offenen Bestellungen“',
+    text:'Im Kundenkonto lädt die Seite „Offene Bestellungen“ seit dem Jahreswechsel mehrere Sekunden. Die Abfrage filtert nach Kunde und Status und zeigt die neuesten zuerst. EXPLAIN zeigt type ALL: MariaDB liest die ganze Tabelle.',
+    details:['Die Abfrage: SELECT id, total_cent, created_at FROM orders WHERE customer_id = 42 AND status = \'open\' ORDER BY created_at DESC LIMIT 20;','Lege einen zusammengesetzten Index idx_orders_customer_status_created an: zuerst die Gleichheitsbedingungen (customer_id, status), dann die Sortierspalte created_at.','Schreibe danach EXPLAIN vor genau diese Abfrage, um den neuen Plan zu sehen.'],
+    starter:L('CREATE INDEX idx_created ON orders (created_at);','CREATE INDEX idx_customer ON orders (customer_id);','CREATE INDEX idx_status ON orders (status);'),
+    rules:[
+      need('Index (customer_id, status, created_at)',/\b(?:CREATE\s+INDEX\s+idx_orders_customer_status_created\s+ON\s+orders|ALTER\s+TABLE\s+orders\s+ADD\s+(?:INDEX|KEY)\s+idx_orders_customer_status_created)\s*\(\s*customer_id\s*,\s*status\s*,\s*created_at(?:\s+DESC)?\s*\)/i),
+      need('EXPLAIN vor der Abfrage',/\bEXPLAIN\s+SELECT\s+id\s*,\s*total_cent\s*,\s*created_at\s+FROM\s+orders\s+WHERE\s+[^;]*\bcustomer_id\s*=\s*42\b[^;]*\bstatus\s*=\s*'open'[^;]*\bORDER\s+BY\s+created_at\s+DESC\s+LIMIT\s+20\s*;/i),
+      bad(/\(\s*created_at\s*[,)]/i,'Die Sortierspalte gehört ans Ende. Vorne stehen die Spalten mit Gleichheitsbedingung.'),
+      bad(/\bON\s+orders\s*\(\s*(?:customer_id|status)\s*\)/i,'Drei Einzelindizes helfen hier kaum: MariaDB nutzt meist nur einen davon. Lege einen zusammengesetzten Index an.'),
+      bad(/\bANALYZE\s+SELECT\b/i,'ANALYZE führt die Abfrage wirklich aus. Gefragt ist zunächst nur der Plan mit EXPLAIN.')
+    ],
+    solution:L('CREATE INDEX idx_orders_customer_status_created','  ON orders (customer_id, status, created_at);','','EXPLAIN SELECT id, total_cent, created_at','FROM orders','WHERE customer_id = 42 AND status = \'open\'','ORDER BY created_at DESC','LIMIT 20;'),
+    hint:'Ein zusammengesetzter Index ist wie ein Telefonbuch: erst nach Kunde, darin nach Status, darin nach Datum sortiert.',
+    why:'Mit (customer_id, status, created_at) springt MariaDB direkt zu den Einträgen von Kunde 42 mit Status open, die dort schon nach Datum sortiert liegen. Rückwärts lesen erspart den Filesort, nach 20 Zeilen ist Schluss. Jeder Index kostet aber Speicher und verlangsamt Schreibzugriffe. EXPLAIN zeigt nur den gewählten Plan, keine Laufzeit. Prüfe manuell: EXPLAIN zeigt in der Spalte key idx_orders_customer_status_created, type ref statt ALL und kein „Using filesort“ in Extra.'},
+
+  {id:'mariadb-x4',modules:['mariadb-m2'],lesson:'mariadb-m2-l7',level:'leicht',type:'write',language:'sql',rows:12,
+    title:'Produkttabelle für Umlaute, Emojis und Cent',
+    text:'In der alten Produkttabelle wird „Kaffeebecher ☕“ als „Kaffeebecher ?“ gespeichert, und die Summe von 0,10 € + 0,20 € ergibt 0,30000000000000004. Lege die neue Tabelle products richtig an.',
+    details:['Spalten: sku VARCHAR(20) NOT NULL als Primärschlüssel, name VARCHAR(120) NOT NULL, price DECIMAL(10,2) NOT NULL mit CHECK (price >= 0).','Tabellenoptionen: DEFAULT CHARSET=utf8mb4 und eine utf8mb4-Kollation, zum Beispiel utf8mb4_unicode_ci.','utf8 ist in MariaDB ein Alias für utf8mb3 und speichert höchstens drei Byte pro Zeichen; viele Emojis brauchen vier.'],
+    starter:L('CREATE TABLE products (','  sku VARCHAR(20) NOT NULL PRIMARY KEY,','  name VARCHAR(120) NOT NULL,','  price DOUBLE NOT NULL',') DEFAULT CHARSET=utf8;'),
+    rules:[
+      need('CREATE TABLE products',/\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?products\b/i),
+      need('sku als Primärschlüssel',/\bsku\s+VARCHAR\s*\(\s*20\s*\)\s+NOT\s+NULL\s+PRIMARY\s+KEY\b|\bPRIMARY\s+KEY\s*\(\s*sku\s*\)/i,/CREATE\s+TABLE/i),
+      need('name VARCHAR(120) NOT NULL',/\bname\s+VARCHAR\s*\(\s*120\s*\)\s+NOT\s+NULL\b/i,/CREATE\s+TABLE/i),
+      need('price DECIMAL(10,2) NOT NULL',/\bprice\s+(?:DECIMAL|DEC|NUMERIC)\s*\(\s*10\s*,\s*2\s*\)\s+NOT\s+NULL\b/i,/CREATE\s+TABLE/i),
+      need('CHECK (price >= 0)',/\bCHECK\s*\(\s*price\s*>=\s*0(?:\.0+)?\s*\)/i,/CREATE\s+TABLE/i),
+      need('DEFAULT CHARSET=utf8mb4',/\b(?:DEFAULT\s+)?(?:CHARSET|CHARACTER\s+SET)\s*=?\s*utf8mb4\b/i,/\)\s*[^;]*;/),
+      need('utf8mb4-Kollation',/\bCOLLATE\s*=?\s*utf8mb4_\w+/i,/\)\s*[^;]*;/),
+      bad(/\b(?:CHARSET|CHARACTER\s+SET)\s*=?\s*utf8(?:mb3)?\b(?!mb4)|\bCOLLATE\s*=?\s*utf8(?:mb3)?_/i,'utf8 ist utf8mb3 und speichert keine Vier-Byte-Zeichen. Nimm utf8mb4.'),
+      bad(/\bprice\s+(?:FLOAT|DOUBLE|REAL)\b/i,'FLOAT und DOUBLE speichern Näherungswerte. Geldbeträge brauchen DECIMAL oder ganze Cent.'),
+      bad(/\bCHARSET\s*=?\s*latin1\b/i,'latin1 kennt weder Emojis noch viele Sonderzeichen.')
+    ],
+    solution:L('CREATE TABLE products (','  sku VARCHAR(20) NOT NULL PRIMARY KEY,','  name VARCHAR(120) NOT NULL,','  price DECIMAL(10,2) NOT NULL,','  CONSTRAINT chk_products_price CHECK (price >= 0)',') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;'),
+    hint:'Zwei getrennte Probleme: der Zeichensatz für den Text und der Zahlentyp für Geld.',
+    why:'utf8mb4 speichert jedes Unicode-Zeichen mit bis zu vier Byte; die Kollation legt fest, welche Texte als gleich gelten und wie sortiert wird. DECIMAL(10,2) rechnet exakt im Dezimalsystem, DOUBLE nur binär angenähert. Auch die Verbindung muss utf8mb4 sprechen, sonst kommt das Zeichen schon kaputt an. Prüfe manuell: INSERT eines Produkts mit ☕ im Namen, danach SELECT name, HEX(name) zeigt die Bytes E2 98 95; SELECT SUM(price) über 0.10 und 0.20 ergibt 0.30.'},
+
+  {id:'mariadb-x5',modules:['mariadb-m2'],lesson:'mariadb-m2-l3',level:'leicht',type:'write',language:'sql',rows:8,
+    title:'Farbe aus den JSON-Attributen filtern',
+    text:'Im Shop stehen Zusatzangaben der Produkte als JSON in der Spalte attrs, etwa {"color": "black", "size": "M"}. Der Filter „Farbe: schwarz“ nutzt bisher attrs LIKE \'%black%\' und findet so auch ein Produkt mit „blackberry“ in der Beschreibung.',
+    details:['Lies die Farbe mit JSON_VALUE(attrs, \'$.color\') aus und gib sie als color mit sku aus.','Filtere mit JSON_VALUE(attrs, \'$.color\') = \'black\' und sortiere nach sku.','JSON_EXTRACT liefert den Wert als JSON mit Anführungszeichen ("black"), ein Vergleich mit \'black\' schlägt dann fehl.'],
+    starter:L('SELECT sku, attrs','FROM products','WHERE attrs LIKE \'%black%\';'),
+    rules:[
+      need('JSON_VALUE(attrs, \'$.color\') AS color',/\bJSON_VALUE\s*\(\s*attrs\s*,\s*'\$\.color'\s*\)\s+AS\s+color\b/i,/\bSELECT\b/i),
+      need('Filter JSON_VALUE(attrs, \'$.color\') = \'black\'',/\bWHERE\s+JSON_VALUE\s*\(\s*attrs\s*,\s*'\$\.color'\s*\)\s*=\s*'black'|\bWHERE\s+'black'\s*=\s*JSON_VALUE\s*\(\s*attrs\s*,\s*'\$\.color'\s*\)/i,/\bWHERE\b|\bFROM\b/i),
+      need('ORDER BY sku',/\bORDER\s+BY\s+sku\b/i),
+      bad(/\battrs\s+LIKE\b/i,'LIKE durchsucht den ganzen JSON-Text und trifft auch andere Felder. Lies den Pfad $.color gezielt aus.'),
+      bad(/\bJSON_EXTRACT\s*\([^)]*\)\s*=\s*'black'/i,'JSON_EXTRACT liefert "black" mit Anführungszeichen. Nimm JSON_VALUE oder JSON_UNQUOTE.'),
+      bad(/\bSELECT\s+\*/i,'Nenne die Spalten, die du brauchst.')
+    ],
+    solution:L('SELECT sku, JSON_VALUE(attrs, \'$.color\') AS color','FROM products','WHERE JSON_VALUE(attrs, \'$.color\') = \'black\'','ORDER BY sku;'),
+    hint:'Ein JSON-Pfad beginnt mit $ für das ganze Dokument, danach folgt .schluessel.',
+    why:'JSON_VALUE liefert den skalaren Wert an einem Pfad als Text, fehlt der Pfad, ist das Ergebnis NULL. So trifft der Filter genau die Farbe und nicht irgendeinen Text im Dokument. Ohne Index muss MariaDB dafür aber jede Zeile lesen; für häufige Filter legt man eine generierte Spalte mit Index an. Prüfe manuell: Lege ein Produkt mit {"color": "red", "note": "blackberry"} an. Die neue Abfrage findet es nicht, die alte LIKE-Abfrage schon.'},
+
+  {id:'mariadb-x6',modules:['mariadb-m1'],lesson:'mariadb-m1-l6',level:'mittel',type:'write',language:'sql',rows:14,
+    title:'Eigenes Datenbankkonto für die Shop-App',
+    text:'Die Laravel-App des Shops verbindet sich bisher als root. Ein Fehler in einer Suchmaske würde so den ganzen Server gefährden. Lege ein Konto an, das nur kann, was die App zur Laufzeit braucht.',
+    details:['CREATE USER \'shop_app\'@\'10.0.5.%\' IDENTIFIED BY mit einem Passwort aus dem Secret-Speicher (hier als Platzhalter \'change-me\'). Nur das App-Subnetz, kein \'%\'.','Die App liest Produkte und liest, legt an und ändert Bestellungen: GRANT SELECT ON shop.products und GRANT SELECT, INSERT, UPDATE ON shop.orders.','Kontrolliere mit SHOW GRANTS FOR \'shop_app\'@\'10.0.5.%\';','Kein ALL PRIVILEGES, kein *.*, kein WITH GRANT OPTION und kein DELETE oder DROP. Migrationen laufen mit einem eigenen Konto.'],
+    starter:L('GRANT ALL PRIVILEGES ON *.* TO \'shop_app\'@\'%\' IDENTIFIED BY \'change-me\';'),
+    rules:[
+      need('CREATE USER \'shop_app\'@\'10.0.5.%\'',/\bCREATE\s+USER\s+(?:IF\s+NOT\s+EXISTS\s+)?'shop_app'@'10\.0\.5\.%'\s+IDENTIFIED\s+BY\s+'[^']+'\s*;/i),
+      need('GRANT SELECT ON shop.products',/\bGRANT\s+SELECT\s+ON\s+(?:TABLE\s+)?shop\.products\s+TO\s+'shop_app'@'10\.0\.5\.%'\s*;/i),
+      need('GRANT SELECT, INSERT, UPDATE ON shop.orders',/\bGRANT\s+(?=[^;]*\bSELECT\b)(?=[^;]*\bINSERT\b)(?=[^;]*\bUPDATE\b)(?:(?:SELECT|INSERT|UPDATE)\s*,?\s*){3}ON\s+(?:TABLE\s+)?shop\.orders\s+TO\s+'shop_app'@'10\.0\.5\.%'\s*;/i),
+      need('SHOW GRANTS FOR',/\bSHOW\s+GRANTS\s+FOR\s+'shop_app'@'10\.0\.5\.%'\s*;/i),
+      bad(/\bALL(?:\s+PRIVILEGES)?\b/i,'ALL gibt auch DROP, ALTER und mehr. Vergib nur die Rechte, die die App braucht.'),
+      bad(/\bON\s+\*\.\*|\bON\s+shop\.\*/i,'*.* oder shop.* gilt für den ganzen Server bzw. alle Tabellen. Nenne die Tabellen einzeln.'),
+      bad(/'shop_app'@'%'/i,'\'%\' erlaubt die Anmeldung von jedem Rechner. Begrenze auf das Subnetz der App.'),
+      bad(/\bWITH\s+GRANT\s+OPTION\b/i,'Mit GRANT OPTION könnte die App ihre Rechte weitergeben.'),
+      bad(/\bGRANT\b[^;]*\b(?:DELETE|DROP|ALTER|CREATE)\b[^;]*\bON\b/i,'Löschen und Schemaänderungen braucht die App zur Laufzeit nicht.')
+    ],
+    solution:L('CREATE USER \'shop_app\'@\'10.0.5.%\' IDENTIFIED BY \'change-me\';','','GRANT SELECT ON shop.products TO \'shop_app\'@\'10.0.5.%\';','GRANT SELECT, INSERT, UPDATE ON shop.orders TO \'shop_app\'@\'10.0.5.%\';','','SHOW GRANTS FOR \'shop_app\'@\'10.0.5.%\';'),
+    hint:'Ein MariaDB-Konto besteht aus Name und Host. Rechte gelten genau für diese Kombination, also auch in GRANT und SHOW GRANTS.',
+    why:'Least Privilege begrenzt den Schaden: Gelingt eine SQL-Injection, kann das Konto weder Tabellen löschen noch andere Datenbanken lesen. Konto und Rechte getrennt anzulegen ist klarer: CREATE USER bricht ab, wenn es das Konto schon gibt, während GRANT … IDENTIFIED BY dessen Passwort stillschweigend überschreiben würde. Das echte Passwort gehört in die .env der Umgebung, nicht in ein Skript im Repository. Prüfe manuell: Melde dich als shop_app an. SELECT auf shop.orders klappt, DELETE FROM shop.orders endet mit „command denied“.'},
+
+  {id:'mariadb-x7',modules:['mariadb-m1'],lesson:'mariadb-m1-l4',level:'mittel',type:'write',language:'sql',rows:16,
+    title:'Zwei Plätze buchen, ohne zu überbuchen',
+    text:'Für den Workshop am Freitag (events.id = 17) sind noch zwei Plätze frei. Zwei Personen klicken gleichzeitig auf „2 Plätze buchen“. Die alte Logik liest free_seats, rechnet in der App und schreibt zurück. Danach stehen 0 freie Plätze im System, aber vier gebuchte.',
+    details:['Rahmen: DELIMITER // … BEGIN NOT ATOMIC … END // DELIMITER ; (ein anonymer Block in MariaDB, damit IF ohne Prozedur geht).','START TRANSACTION; dann ein bedingtes UPDATE: free_seats = free_seats - 2 WHERE id = 17 AND free_seats >= 2.','IF ROW_COUNT() = 1: INSERT INTO bookings (event_id, customer_id, seats) VALUES (17, 512, 2) und COMMIT; sonst ROLLBACK.','Kein vorher gelesener Wert wird zurückgeschrieben.'],
+    starter:L('SELECT free_seats FROM events WHERE id = 17;','-- App rechnet 2 - 2 = 0','UPDATE events SET free_seats = 0 WHERE id = 17;','INSERT INTO bookings (event_id, customer_id, seats) VALUES (17, 512, 2);'),
+    rules:[
+      need('DELIMITER-Rahmen mit BEGIN NOT ATOMIC',/\bDELIMITER\s+\/\/\s*BEGIN\s+NOT\s+ATOMIC\b[\s\S]*\bEND\s*\/\/\s*DELIMITER\s*;/i),
+      need('START TRANSACTION vor dem UPDATE',/\bSTART\s+TRANSACTION\s*;[\s\S]*\bUPDATE\s+events\b/i),
+      need('bedingtes, relatives UPDATE',/\bUPDATE\s+events\s+SET\s+free_seats\s*=\s*free_seats\s*-\s*2\s+WHERE\s+(?:id\s*=\s*17\s+AND\s+free_seats\s*>=\s*2|free_seats\s*>=\s*2\s+AND\s+id\s*=\s*17)\s*;/i),
+      need('IF ROW_COUNT() = 1 THEN',/\bIF\s+ROW_COUNT\s*\(\s*\)\s*(?:=\s*1|>\s*0)\s+THEN\b/i),
+      need('INSERT und COMMIT im Erfolgsfall',/\bTHEN\s+INSERT\s+INTO\s+bookings\s*\(\s*event_id\s*,\s*customer_id\s*,\s*seats\s*\)\s*VALUES\s*\(\s*17\s*,\s*512\s*,\s*2\s*\)\s*;\s*COMMIT\s*;/i),
+      need('ELSE ROLLBACK',/\bELSE\s+ROLLBACK\s*;\s*END\s+IF\s*;/i),
+      bad(/\bSET\s+free_seats\s*=\s*(?:\d+|@\w+|v_\w+)\s*(?:WHERE|;)/i,'Ein in der App berechneter Wert überschreibt parallele Buchungen. Rechne in der Anweisung: free_seats - 2.'),
+      bad(/\bSELECT\s+free_seats\b/i,'Lesen und später Schreiben öffnet die Lücke für das Lost Update. Das bedingte UPDATE prüft und ändert in einem Schritt.'),
+      bad(/\bSET\s+(?:SESSION\s+|GLOBAL\s+)?autocommit\s*=\s*1\b/i,'Mit autocommit=1 wäre jede Anweisung sofort endgültig.')
+    ],
+    solution:L('DELIMITER //','BEGIN NOT ATOMIC','  START TRANSACTION;','  UPDATE events SET free_seats = free_seats - 2','    WHERE id = 17 AND free_seats >= 2;','  IF ROW_COUNT() = 1 THEN','    INSERT INTO bookings (event_id, customer_id, seats) VALUES (17, 512, 2);','    COMMIT;','  ELSE','    ROLLBACK;','  END IF;','END //','DELIMITER ;'),
+    hint:'Die Bedingung „genug Plätze frei“ gehört in das WHERE des UPDATE. ROW_COUNT() verrät danach, ob es gegriffen hat.',
+    why:'InnoDB sperrt die Zeile während des UPDATE. Die zweite Buchung wartet, sieht danach free_seats = 0, ihr WHERE trifft nichts, und ROW_COUNT() liefert 0. Prüfen und Ändern geschehen so atomar, ohne dass die Anwendung einen veralteten Wert zurückschreibt. Die Transaktion sorgt dafür, dass Platzabzug und Buchung nur gemeinsam gelten. BEGIN NOT ATOMIC ist MariaDB-Syntax; in einer Anwendung prüft man stattdessen die Zahl der betroffenen Zeilen im Connector. Prüfe manuell: Starte den Block in zwei Client-Sitzungen fast gleichzeitig. Am Ende steht free_seats auf 0 und es gibt genau eine Buchung.'},
+
+  {id:'mariadb-x8',modules:['mariadb-m2'],lesson:'mariadb-m2-l6',level:'mittel',type:'write',language:'sql',rows:16,
+    title:'Normalisierte E-Mail ohne Ausfall einführen',
+    text:'Die Tabelle users hat zwei Millionen Zeilen. Doppelte Konten wie „Ada@Example.org“ und „ada@example.org “ sollen künftig über eine neue Spalte email_normalized auffallen. Der Shop läuft weiter, die alte App-Version kennt die Spalte nicht. Schreib die Schritte Expand und Backfill.',
+    details:['Expand: ALTER TABLE users ADD COLUMN email_normalized VARCHAR(255) NULL mit ALGORITHM=INSTANT oder ALGORITHM=INPLACE, LOCK=NONE. Die Spalte muss NULL erlauben, sonst scheitern Inserts der alten App-Version.','Backfill in Paketen: UPDATE users SET email_normalized = LOWER(TRIM(email)) WHERE email_normalized IS NULL ORDER BY id LIMIT 1000; (wiederholt, bis nichts mehr übrig ist).','Fortschritt: SELECT COUNT(*) AS missing FROM users WHERE email_normalized IS NULL;','Contract (NOT NULL, UNIQUE) folgt erst in einem späteren Release, nicht jetzt.'],
+    starter:L('ALTER TABLE users ADD COLUMN email_normalized VARCHAR(255) NOT NULL UNIQUE;','UPDATE users SET email_normalized = LOWER(email);'),
+    rules:[
+      need('ADD COLUMN email_normalized VARCHAR(255) NULL',/\bALTER\s+TABLE\s+users\s+ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?email_normalized\s+VARCHAR\s*\(\s*255\s*\)\s+NULL\b/i),
+      need('ALGORITHM=INSTANT oder INPLACE mit LOCK=NONE',/\bADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?email_normalized\b[^;]*,\s*(?:ALGORITHM\s*=\s*INSTANT|ALGORITHM\s*=\s*INPLACE\s*,\s*LOCK\s*=\s*NONE|LOCK\s*=\s*NONE\s*,\s*ALGORITHM\s*=\s*INPLACE)\s*;/i,/\bALTER\s+TABLE\b/i),
+      need('Backfill mit LOWER(TRIM(email))',/\bUPDATE\s+users\s+SET\s+email_normalized\s*=\s*LOWER\s*\(\s*TRIM\s*\(\s*email\s*\)\s*\)/i),
+      need('nur fehlende Zeilen in Paketen (WHERE … IS NULL ORDER BY id LIMIT)',/\bSET\s+email_normalized\s*=[^;]*\bWHERE\s+email_normalized\s+IS\s+NULL\s+ORDER\s+BY\s+id\s+LIMIT\s+\d{2,5}\s*;/i),
+      need('Fortschritt zählen',/\bSELECT\s+COUNT\s*\(\s*\*\s*\)\s+(?:AS\s+)?missing\s+FROM\s+users\s+WHERE\s+email_normalized\s+IS\s+NULL\s*;/i),
+      bad(/\bemail_normalized\s+VARCHAR\s*\(\s*\d+\s*\)\s+NOT\s+NULL\b/i,'NOT NULL schon im Expand lässt Inserts der alten App-Version scheitern. Das ist der Contract-Schritt.'),
+      bad(/\bUNIQUE\b/i,'Solange es Dubletten gibt, scheitert ein UNIQUE-Index. Erst bereinigen, dann im Contract-Schritt.'),
+      bad(/\bUPDATE\s+users\s+SET\b(?![^;]*\bLIMIT\b)[^;]*;/i,'Ein UPDATE über alle zwei Millionen Zeilen sperrt lange und bläht das Undo-Log auf. Arbeite in Paketen mit LIMIT.'),
+      bad(/\bDROP\s+COLUMN\b/i,'Die alte Spalte bleibt, bis keine App-Version sie mehr nutzt.')
+    ],
+    solution:L('-- Expand','ALTER TABLE users','  ADD COLUMN email_normalized VARCHAR(255) NULL,','  ALGORITHM=INSTANT;','','-- Backfill, wiederholen bis 0 Zeilen betroffen sind','UPDATE users SET email_normalized = LOWER(TRIM(email))','WHERE email_normalized IS NULL','ORDER BY id','LIMIT 1000;','','SELECT COUNT(*) AS missing FROM users WHERE email_normalized IS NULL;'),
+    hint:'Erst Platz schaffen, der niemanden stört (NULL erlaubt), dann in kleinen Stücken füllen. Pflicht und Eindeutigkeit kommen zuletzt.',
+    why:'ALGORITHM=INSTANT ändert bei MariaDB nur die Metadaten; ist das nicht möglich, bricht der Befehl ab, statt die Tabelle zu kopieren und Schreibzugriffe zu blockieren. Kleine Pakete halten Sperren und Replikationsverzug kurz, und WHERE … IS NULL macht jedes Paket wiederholbar. Neue und geänderte Konten muss die neue App-Version selbst normalisiert schreiben, sonst entstehen während des Backfills Lücken. Prüfe manuell: In einer Kopie der Tabelle läuft der ALTER in Sekundenbruchteilen, und SELECT COUNT(*) AS missing sinkt mit jedem Paket bis 0.'},
+
+  {id:'mariadb-x9',modules:['mariadb-m2'],lesson:'mariadb-m2-l2',level:'mittel',type:'write',language:'sql',rows:24,
+    title:'Kundendaten aus der flachen Bestelltabelle lösen',
+    text:'Die Tabelle orders_flat(order_no, customer_email, customer_name, customer_city, total_cent) wiederholt die Kundendaten in jeder Bestellung. Zieht eine Kundin um, wird nur eine Zeile geändert, und der Bericht zeigt zwei Städte. Verschiebe die Kundendaten in eine eigene Tabelle.',
+    details:['CREATE TABLE customers: id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(255) NOT NULL UNIQUE, name VARCHAR(120) NOT NULL, city VARCHAR(80) NOT NULL.','CREATE TABLE orders: order_no INT UNSIGNED PRIMARY KEY, customer_id INT UNSIGNED NOT NULL, total_cent INT UNSIGNED NOT NULL, FOREIGN KEY (customer_id) REFERENCES customers (id).','Befülle customers mit genau einer Zeile je E-Mail: INSERT INTO customers (email, name, city) SELECT customer_email, MAX(customer_name), MAX(customer_city) FROM orders_flat GROUP BY customer_email;','Befülle orders über einen JOIN customers ON c.email = f.customer_email.'],
+    starter:L('-- neue Tabellen','',''),
+    rules:[
+      need('customers mit eindeutiger E-Mail',/\bCREATE\s+TABLE\s+customers\s*\([\s\S]*?\bemail\s+VARCHAR\s*\(\s*255\s*\)\s+NOT\s+NULL\b[^,]*\bUNIQUE\b|\bCREATE\s+TABLE\s+customers\s*\([\s\S]*?\bUNIQUE\s+(?:KEY\s+\w+\s*)?\(\s*email\s*\)/i),
+      need('customers.id als AUTO_INCREMENT-Primärschlüssel',/\bCREATE\s+TABLE\s+customers\s*\(\s*id\s+INT\s+UNSIGNED\b[^,]*\bAUTO_INCREMENT\b[^,]*\bPRIMARY\s+KEY\b/i),
+      need('orders mit customer_id NOT NULL',/\bCREATE\s+TABLE\s+orders\s*\([\s\S]*?\bcustomer_id\s+INT\s+UNSIGNED\s+NOT\s+NULL\b/i),
+      need('Fremdschlüssel auf customers(id)',/\bFOREIGN\s+KEY\s*\(\s*customer_id\s*\)\s*REFERENCES\s+customers\s*\(\s*id\s*\)/i),
+      need('customers befüllen mit GROUP BY customer_email',/\bINSERT\s+INTO\s+customers\s*\(\s*email\s*,\s*name\s*,\s*city\s*\)\s*SELECT\s+customer_email\b[^;]*\bFROM\s+orders_flat\s+GROUP\s+BY\s+customer_email\s*;/i),
+      need('orders über JOIN auf die E-Mail befüllen',/\bINSERT\s+INTO\s+orders\s*\(\s*order_no\s*,\s*customer_id\s*,\s*total_cent\s*\)\s*SELECT\b[^;]*\bFROM\s+orders_flat\b[^;]*\bJOIN\s+customers\b[^;]*\bON\s+(?:\w+\.email\s*=\s*\w+\.customer_email|\w+\.customer_email\s*=\s*\w+\.email)\b/i),
+      bad(/\bCREATE\s+TABLE\s+orders\s*\([^;]*\bcustomer_(?:name|city|email)\b/i,'Name, Stadt und E-Mail gehören nur noch in customers. Sonst bleibt die Änderungsanomalie.'),
+      bad(/\bSELECT\s+DISTINCT\s+customer_email\s*,\s*customer_name\b/i,'DISTINCT über mehrere Spalten liefert zwei Zeilen, wenn eine Kundin zwei Schreibweisen hat. Dann scheitert UNIQUE. Gruppiere nach der E-Mail.'),
+      bad(/\bENGINE\s*=\s*MyISAM\b/i,'MyISAM setzt keine Fremdschlüssel durch.')
+    ],
+    solution:L('CREATE TABLE customers (','  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,','  email VARCHAR(255) NOT NULL UNIQUE,','  name VARCHAR(120) NOT NULL,','  city VARCHAR(80) NOT NULL',');','','CREATE TABLE orders (','  order_no INT UNSIGNED NOT NULL PRIMARY KEY,','  customer_id INT UNSIGNED NOT NULL,','  total_cent INT UNSIGNED NOT NULL,','  CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES customers (id)',');','','INSERT INTO customers (email, name, city)','SELECT customer_email, MAX(customer_name), MAX(customer_city)','FROM orders_flat','GROUP BY customer_email;','','INSERT INTO orders (order_no, customer_id, total_cent)','SELECT f.order_no, c.id, f.total_cent','FROM orders_flat AS f','JOIN customers AS c ON c.email = f.customer_email;'),
+    hint:'Jede Tatsache steht nur an einer Stelle: Die Stadt gehört zur Kundin, nicht zur Bestellung. Die Bestellung verweist nur noch per customer_id.',
+    why:'Nach der Zerlegung (3. Normalform) ändert ein Umzug genau eine Zeile in customers, und alle Bestellungen zeigen die neue Stadt. MAX() wählt bei widersprüchlichen Altdaten willkürlich, aber eindeutig einen Wert; welcher fachlich stimmt, musst du vor der Migration klären. Soll eine Bestellung die Lieferadresse von damals behalten, gehört diese als eigene Tatsache zur Bestellung. Prüfe manuell: SELECT COUNT(*) FROM orders entspricht der Zeilenzahl von orders_flat, und ein UPDATE customers SET city = … wirkt in einem JOIN auf alle Bestellungen der Kundin.'}
+];
+W.add('mariadb',tasks_mariadb);
+W.order('mariadb');
 })();

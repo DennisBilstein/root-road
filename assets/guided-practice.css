@@ -91,3 +91,21 @@
   .gp-workbench:has(.gp-win.is-new) .gp-req-ok>span[aria-hidden]{display:inline-block;animation:gpTick .45s cubic-bezier(.2,.9,.3,1.6) calc(var(--i,0) * 90ms + 150ms) both}
   .gp-workbench:has(.gp-win.is-new) .gp-ed textarea{animation:gpGlow 1.1s ease-out both}
 }
+/* Aufgaben zur Lektion und Begleitaufgaben unter Videos */
+.gp-lesson-tasks{margin:0 0 12px;padding:0;list-style:none;display:grid;gap:4px}
+.gp-video-tasks{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.gp-video-tasks h4{margin:0 0 6px;font-size:.92rem}
+/* Weiter mit … (Startseite) */
+.rp-resume{display:grid;gap:6px;justify-items:start}
+.rp-resume-lbl,.rp-resume-mod{margin:0;color:var(--text-2);font-size:.85rem}
+.rp-resume .start-btn{text-align:start;white-space:normal}
+/* Gliederung oben in der Lektion */
+.rp-outline{margin:0 0 var(--s4,16px)}
+.rp-outline ol{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.rp-outline-btn{min-height:44px;padding:4px 12px;font:inherit;font-size:.85rem;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:999px;cursor:pointer}
+.rp-outline-btn:hover{border-color:var(--accent)}
+.rp-outline-btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.rp-anchor{scroll-margin-top:76px}
+.rp-anchor:focus{outline:none}
+.gp-lesson-tasks .gp-go{display:flex;align-items:center;gap:8px;border-color:var(--border);background:var(--surface)}
+.gp-lesson-tasks .gp-go::after{content:"→";margin-inline-start:auto;color:var(--accent)}

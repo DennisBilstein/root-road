@@ -2,7 +2,7 @@
 (function(){
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
 var tasks=[
-  {id:'mcp-w1',modules:['mcp-m1'],level:'schwer',type:'write',language:'json',rows:20,
+  {id:'mcp-w1',modules:['mcp-m1'],lesson:'mcp-m1-l2',level:'schwer',type:'write',language:'json',rows:20,
     title:'MCP-Tool mit enger Capability definieren',
     text:'Schreibe die Definition des Tools read_task als JSON-Objekt, wie ein MCP-Server sie in tools/list meldet.',
     details:['name: read_task, eine kurze description.','inputSchema: ein Objekt mit genau einer Pflichteigenschaft id (ganze Zahl, mindestens 1). Weitere Eigenschaften sind nicht erlaubt.','annotations: Das Tool liest nur, ändert nichts (readOnlyHint true).'],
@@ -22,7 +22,7 @@ var tasks=[
     solution:L('{','  "name": "read_task",','  "description": "Liest eine einzelne Aufgabe anhand ihrer ID.",','  "inputSchema": {','    "type": "object",','    "properties": {','      "id": { "type": "integer", "minimum": 1 }','    },','    "required": ["id"],','    "additionalProperties": false','  },','  "annotations": { "readOnlyHint": true }','}'),
     hint:'Je enger das Schema, desto kleiner die Angriffsfläche: Typ, Untergrenze, Pflichtfeld und keine zusätzlichen Eigenschaften.',
     why:'Ein präzises Eingabeschema und ehrliche Annotationen begrenzen, was ein Modell mit dem Tool tun kann. Hinweise wie readOnlyHint sind aber nur Angaben des Servers, keine Sicherheitsgarantie.'},
-  {id:'mcp-w2',modules:['agents-m1'],level:'schwer',type:'write',language:'json',rows:20,
+  {id:'mcp-w2',modules:['agents-m1'],lesson:'agents-m1-l5',level:'schwer',type:'write',language:'json',rows:20,
     title:'Ehrlichen Prüfbericht schreiben',
     text:'Du hast zwei Tests ausgeführt (unit bestanden, lint fehlgeschlagen). Den Integrationstest konntest du nicht ausführen, weil Docker nicht lief. Schreibe den Bericht als JSON.',
     details:['Felder: summary (Text) und tests (Liste mit name, status und bei Bedarf reason).','Erlaubte Status: passed, failed, not_run. Ein nicht ausgeführter Test braucht eine Begründung in reason.','Der Bericht darf nicht behaupten, alles sei geprüft oder grün.'],
@@ -42,4 +42,116 @@ var tasks=[
     why:'Wer ungeprüfte Teile als erledigt meldet, nimmt anderen die Chance, die Lücke zu schließen. Offenlegen ist Teil des Ergebnisses.'}
 ];
 W.add('mcp',tasks);
+var tasks_mcp=[
+  {id:'mcp-x1',modules:['mcp-m1'],lesson:'mcp-m1-l3',level:'leicht',type:'write',language:'json',rows:16,
+    title:'tools/call für Revision 2026-07-28',
+    text:'Ein selbst gebauter Host soll beim Lernjournal-Server die Aufgabe 42 mit dem Tool read_task lesen. Der Server lehnt die Anfrage ab. Sie folgt keinem MCP-Format, und ihr fehlen die Pflichtangaben, die seit Revision 2026-07-28 in jeder Anfrage stehen. Repariere sie.',
+    details:['JSON-RPC 2.0: jsonrpc als Text "2.0", eine id als Zahl oder Text (nie null) und die Methode tools/call.','In params stehen name (read_task) und arguments. Das Tool erwartet id als ganze Zahl, nicht als Text.','params._meta enthält io.modelcontextprotocol/protocolVersion mit "2026-07-28" und io.modelcontextprotocol/clientCapabilities. Der Host bietet keine besonderen Fähigkeiten an, also ein leeres Objekt.'],
+    starter:L('{','  "jsonrpc": "2.0",','  "id": null,','  "method": "call_tool",','  "params": {','    "tool": "read_task",','    "args": { "id": "42" }','  }','}'),
+    rules:[
+      need('"jsonrpc": "2.0"',/"jsonrpc"\s*:\s*"2\.0"/),
+      need('id als Zahl oder Text',/"id"\s*:\s*(?:\d+|"[^"]+")\s*,\s*"method"|"method"\s*:\s*"[^"]*"\s*,\s*"id"\s*:\s*(?:\d+|"[^"]+")|"jsonrpc"\s*:\s*"2\.0"\s*,\s*"id"\s*:\s*(?:\d+|"[^"]+")/),
+      need('"method": "tools/call"',/"method"\s*:\s*"tools\/call"/),
+      need('"name": "read_task"',/"name"\s*:\s*"read_task"/),
+      need('arguments mit id 42 als Zahl',/"arguments"\s*:\s*\{\s*"id"\s*:\s*42\s*\}/),
+      need('_meta mit protocolVersion "2026-07-28"',/"_meta"\s*:\s*\{[\s\S]*"io\.modelcontextprotocol\/protocolVersion"\s*:\s*"2026-07-28"/),
+      need('_meta mit clientCapabilities als Objekt',/"_meta"\s*:\s*\{[\s\S]*"io\.modelcontextprotocol\/clientCapabilities"\s*:\s*\{/),
+      bad(/"id"\s*:\s*null/,'MCP verlangt eine id als Zahl oder Text. null ist nicht erlaubt, sonst lässt sich die Antwort nicht zuordnen.'),
+      bad(/"(?:tool|args)"\s*:/,'Die Felder heißen name und arguments.'),
+      bad(/"arguments"\s*:\s*\{[^}]*"id"\s*:\s*"/,'Das Schema von read_task verlangt id als ganze Zahl: 42 ohne Anführungszeichen.'),
+      bad(/"jsonrpc"\s*:\s*2\b/,'jsonrpc ist der Text "2.0", keine Zahl.')
+    ],
+    solution:L('{','  "jsonrpc": "2.0",','  "id": 7,','  "method": "tools/call",','  "params": {','    "name": "read_task",','    "arguments": { "id": 42 },','    "_meta": {','      "io.modelcontextprotocol/protocolVersion": "2026-07-28",','      "io.modelcontextprotocol/clientCapabilities": {}','    }','  }','}'),
+    hint:'Drei Ebenen: die JSON-RPC-Hülle (jsonrpc, id, method), die Methode selbst (name, arguments) und die Metadaten zur Revision in params._meta.',
+    why:'Seit Revision 2026-07-28 hat MCP keinen Verbindungszustand mehr. Jede Anfrage nennt deshalb in _meta ihre Protokollversion und die Fähigkeiten des Clients. Fehlt ein Pflichtfeld, lehnt der Server mit -32602 ab. Die id verbindet Anfrage und Antwort und darf in MCP nie null sein. arguments muss zum inputSchema des Tools passen. Prüfe manuell: Sende die Anfrage über den MCP Inspector oder ein SDK an einen Testserver mit Revision 2026-07-28. In der Antwort steht dieselbe id und ein result.'},
+  {id:'mcp-x2',modules:['mcp-m1'],lesson:'mcp-m1-l2',level:'leicht',type:'write',language:'json',rows:14,
+    title:'Fehler, aus dem das Modell lernen kann',
+    text:'Heute ist der 07.12.2026. Das Modell ruft das Tool create_reminder (Anfrage-id 12) mit dem Fälligkeitsdatum 2026-12-01 auf. Der Server antwortet mit einem Protokollfehler samt Stacktrace. Das Modell sieht nur „Internal error“ und probiert es blind noch einmal. Schreibe die Antwort so, dass es den Aufruf selbst korrigieren kann.',
+    details:['Ein ungültiger Eingabewert ist ein Fehler bei der Ausführung des Tools, kein Protokollfehler. Er steht deshalb in result, nicht in error.','result hat resultType "complete", isError true und in content einen Textblock. Der Text nennt das falsche Datum 2026-12-01 und das früheste erlaubte Datum 2026-12-07.','Die id bleibt 12. Keine Stacktraces oder Dateinamen aus dem Server.'],
+    starter:L('{','  "jsonrpc": "2.0",','  "id": 12,','  "error": {','    "code": -32603,','    "message": "Internal error",','    "data": "RangeError: due in past at createReminder (reminders.js:41)"','  }','}'),
+    rules:[
+      need('"id": 12 wie in der Anfrage',/"id"\s*:\s*12\b/),
+      need('Antwort in "result"',/"result"\s*:\s*\{/),
+      need('"resultType": "complete"',/"resultType"\s*:\s*"complete"/),
+      need('"isError": true',/"isError"\s*:\s*true/),
+      need('content mit einem Textblock',/"content"\s*:\s*\[\s*\{(?=[^{}]*"type"\s*:\s*"text")[^{}]*\}/),
+      need('Text nennt 2026-12-01 und 2026-12-07',/"text"\s*:\s*"(?=[^"]*2026-12-01)(?=[^"]*2026-12-07)[^"]*"/),
+      bad(/"error"\s*:/,'Ein falscher Eingabewert ist ein Fehler der Tool-Ausführung. Er gehört mit isError in result, damit das Modell ihn sieht.'),
+      bad(/\bat\s+\w+\s*\(\s*[\w.-]+\.js|RangeError|-32603/,'Gib keine Interna wie Stacktraces oder Dateinamen nach außen.'),
+      bad(/"isError"\s*:\s*false/,'Der Aufruf ist gescheitert: isError muss true sein.')
+    ],
+    solution:L('{','  "jsonrpc": "2.0",','  "id": 12,','  "result": {','    "resultType": "complete",','    "content": [','      { "type": "text", "text": "Das Fälligkeitsdatum 2026-12-01 liegt in der Vergangenheit. Wähle ein Datum ab 2026-12-07." }','    ],','    "isError": true','  }','}'),
+    hint:'Frag dich: Wer kann den Fehler beheben? Hier das Modell mit einem anderen Datum. Dafür muss der Fehler als Tool-Ergebnis mit lesbarem Text ankommen.',
+    why:'MCP unterscheidet Protokollfehler (unbekanntes Tool, kaputte Anfrage) von Fehlern bei der Ausführung. Ausführungsfehler kommen als Ergebnis mit isError: true, und Clients sollen sie an das Modell weitergeben. Ein konkreter Text mit dem erlaubten Bereich führt zu einem besseren zweiten Versuch. Interna bleiben im Serverlog. Prüfe manuell: Rufe create_reminder im MCP Inspector mit einem vergangenen Datum auf. Die Antwort ist rot markiert und zeigt den Text.'},
+  {id:'mcp-x3',modules:['agents-m1'],lesson:'agents-m1-l7',level:'leicht',type:'write',language:'json',rows:16,
+    title:'Rechte für das Abschlussprojekt',
+    text:'Im Abschlussprojekt prüft ein Agent den API-Vertrag des Lernjournals. Er darf lesen und Tests unter fixtures/ anpassen, aber keine .env-Dateien lesen und nichts ins Netz schicken. Die aktuelle Konfiguration erlaubt alles, und die .env-Regel wirkt nicht. Repariere die Rechte in opencode.jsonc.',
+    details:['Die Regeln werden der Reihe nach geprüft, die letzte passende gewinnt. Deshalb steht die breite Regel zuerst: Alles andere (action "*", resource "*") wird nachgefragt, also "ask".','Danach: Lesen ist überall erlaubt, Lesen von *.env ist verboten, Bearbeiten nur unter fixtures/* erlaubt, webfetch ist für alles verboten.','Die Datei ist hier reines JSON: ohne Kommentare und ohne Komma nach dem letzten Eintrag.'],
+    starter:L('{','  "$schema": "https://opencode.ai/config.json",','  "permissions": [','    { "action": "*", "resource": "*", "effect": "allow" },','    { "action": "read", "resource": "*.env", "effect": "deny" },','    { "action": "read", "resource": "*", "effect": "allow" }','  ]','}'),
+    rules:[
+      need('Erste Regel: alles andere nachfragen ("*", "*", "ask")',/"permissions"\s*:\s*\[\s*\{(?=[^{}]*"action"\s*:\s*"\*")(?=[^{}]*"resource"\s*:\s*"\*")(?=[^{}]*"effect"\s*:\s*"ask")[^{}]*\}/),
+      need('Lesen überall erlauben, danach *.env verbieten',/\{(?=[^{}]*"action"\s*:\s*"read")(?=[^{}]*"resource"\s*:\s*"\*")(?=[^{}]*"effect"\s*:\s*"allow")[^{}]*\}[\s\S]*\{(?=[^{}]*"action"\s*:\s*"read")(?=[^{}]*"resource"\s*:\s*"\*\.env")(?=[^{}]*"effect"\s*:\s*"deny")[^{}]*\}/),
+      need('Bearbeiten unter fixtures/* erlauben',/\{(?=[^{}]*"action"\s*:\s*"edit")(?=[^{}]*"resource"\s*:\s*"fixtures\/\*")(?=[^{}]*"effect"\s*:\s*"allow")[^{}]*\}/),
+      need('webfetch verbieten',/\{(?=[^{}]*"action"\s*:\s*"webfetch")(?=[^{}]*"resource"\s*:\s*"\*")(?=[^{}]*"effect"\s*:\s*"deny")[^{}]*\}/),
+      bad(/\{(?=[^{}]*"action"\s*:\s*"(?:\*|edit|shell)")(?=[^{}]*"resource"\s*:\s*"\*")(?=[^{}]*"effect"\s*:\s*"allow")[^{}]*\}/,'Zu breit: Alles, Bearbeiten oder Shell pauschal zu erlauben widerspricht Least Privilege.'),
+      bad(/\{(?=[^{}]*"action"\s*:\s*"read")(?=[^{}]*"resource"\s*:\s*"\*\.env")(?=[^{}]*"effect"\s*:\s*"deny")[^{}]*\}[\s\S]*\{(?=[^{}]*"action"\s*:\s*"read")(?=[^{}]*"resource"\s*:\s*"\*")(?=[^{}]*"effect"\s*:\s*"allow")[^{}]*\}/,'Die letzte passende Regel gewinnt. Steht „read * allow“ nach dem Verbot, hebt sie es wieder auf.'),
+      bad(/,\s*[\]}]/,'In JSON steht nach dem letzten Eintrag kein Komma.')
+    ],
+    solution:L('{','  "$schema": "https://opencode.ai/config.json",','  "permissions": [','    { "action": "*", "resource": "*", "effect": "ask" },','    { "action": "read", "resource": "*", "effect": "allow" },','    { "action": "read", "resource": "*.env", "effect": "deny" },','    { "action": "edit", "resource": "fixtures/*", "effect": "allow" },','    { "action": "webfetch", "resource": "*", "effect": "deny" }','  ]','}'),
+    hint:'Lies die Liste von unten nach oben: Die erste Regel, die du dabei für eine Aktion triffst, entscheidet. Breite Regeln gehören deshalb nach oben, Ausnahmen nach unten.',
+    why:'Least Privilege heißt: Standard ist Nachfragen, erlaubt wird nur, was der Auftrag braucht. Weil die letzte passende Regel gewinnt, hebt eine spätere breite Erlaubnis jedes frühere Verbot auf. Ein Verbot für webfetch nimmt einer Prompt Injection den einfachsten Weg nach draußen. Die Shell bleibt aber eine Lücke, denn curl liefe über die Aktion shell. Deshalb steht sie auf ask. Prüfe manuell: Starte den Agent im Wegwerfprojekt und lass ihn eine .env-Datei lesen und eine URL abrufen. Beides wird blockiert, eine Datei unter fixtures/ darf er ändern.'},
+  {id:'mcp-x4',modules:['mcp-m1'],lesson:'mcp-m1-l4',level:'mittel',type:'write',language:'http',rows:8,
+    title:'Fehlenden Scope ehrlich melden',
+    text:'Der Lernjournal-Server ist ein MCP-Server mit OAuth. Ein Host hat ein gültiges Token mit dem Scope tasks:read und ruft das Tool create_task auf. Dafür braucht es tasks:write. Der Server antwortet bisher mit 401 und verlangt pauschal alle Scopes einschließlich admin. Schreibe die Antwort so, dass der Client gezielt nur das Fehlende nachfordert.',
+    details:['Das Token ist gültig, es reicht nur nicht aus. Wähle den Statuscode dafür.','WWW-Authenticate nutzt das Schema Bearer mit error="insufficient_scope", scope mit genau dem fehlenden Scope und resource_metadata="https://mcp.lernpfad.example/.well-known/oauth-protected-resource". Schreibe den Header in eine Zeile, die Parameter durch Kommas getrennt.','Optional: error_description mit einem kurzen Satz.'],
+    starter:L('HTTP/1.1 401 Unauthorized','WWW-Authenticate: Bearer scope="tasks:read tasks:write admin"','Content-Type: application/json','','{"error":"forbidden"}'),
+    rules:[
+      need('Statuszeile 403 Forbidden',/^HTTP\/1\.1\s+403\s+Forbidden\s*$/im),
+      need('WWW-Authenticate: Bearer mit error="insufficient_scope"',/^WWW-Authenticate:[ \t]*Bearer[ \t]+(?=[^\n]*\berror[ \t]*=[ \t]*"insufficient_scope")[^\n]*$/im,/^WWW-Authenticate:/im),
+      need('scope="tasks:write" im selben Header',/^WWW-Authenticate:[ \t]*Bearer[ \t]+(?=[^\n]*\bscope[ \t]*=[ \t]*"tasks:write")[^\n]*$/im,/^WWW-Authenticate:/im),
+      need('resource_metadata mit der Adresse der Protected Resource Metadata',/^WWW-Authenticate:[ \t]*Bearer[ \t]+(?=[^\n]*\bresource_metadata[ \t]*=[ \t]*"https:\/\/mcp\.lernpfad\.example\/\.well-known\/oauth-protected-resource")[^\n]*$/im,/^WWW-Authenticate:/im),
+      bad(/\bscope[ \t]*=[ \t]*"[^"]*(?:\badmin\b|\*|offline_access)/i,'Fordere nur den Scope, den diese Operation braucht. admin, * oder offline_access gehören nicht in die Antwort.'),
+      bad(/^HTTP\/1\.1\s+(?:200|401|404|500)\b/im,'401 heißt „kein gültiges Token“. Hier ist das Token gültig, reicht aber nicht: 403.'),
+      bad(/\b(?:access_token|eyJ[\w-]{10,})/,'Gib kein Token in der Antwort zurück.')
+    ],
+    solution:L('HTTP/1.1 403 Forbidden','WWW-Authenticate: Bearer error="insufficient_scope", scope="tasks:write", resource_metadata="https://mcp.lernpfad.example/.well-known/oauth-protected-resource", error_description="Zum Anlegen von Aufgaben fehlt tasks:write"'),
+    hint:'Unterscheide „wer bist du?“ (401) von „das darfst du nicht“ (403). Der Header sagt dem Client, was ihm fehlt und wo er die Metadaten des Servers findet.',
+    why:'Die MCP-Autorisierung folgt RFC 6750: Ein gültiges Token mit zu wenig Rechten ergibt 403 mit error="insufficient_scope" und den nötigen Scopes. Der Client fordert dann schrittweise nur diesen Scope nach (Step-up) und behält die bisherigen. Wer pauschal alle Scopes verlangt, verleitet Nutzer dazu, viel zu breite Rechte freizugeben. Prüfe manuell: Rufe create_task im MCP Inspector mit einem Token ohne tasks:write auf und lies im Netzwerkprotokoll Status und WWW-Authenticate.'},
+  {id:'mcp-x5',modules:['agents-m1'],lesson:'agents-m1-l4',level:'mittel',type:'run',language:'javascript',functionName:'decide',
+    title:'Rechte-Regeln wie der Harness auswerten',
+    text:'Bevor du eine Agent-Konfiguration freigibst, willst du nachrechnen, was sie erlaubt. Implementiere decide(rules, action, resources). Die Funktion gibt "allow", "deny" oder "ask" zurück, so wie OpenCode V2 seine permissions auswertet.',
+    details:['Eine Regel passt, wenn ihr action-Muster auf action und ihr resource-Muster auf die Ressource passt. Muster gelten für den ganzen Wert: * steht für beliebig viele Zeichen (auch /), ? für genau ein Zeichen, alles andere gilt wörtlich, auch . + ( oder -.','Je Ressource gewinnt die letzte passende Regel. Passt keine, gilt "ask". Bei der Aktion shell passt ein Muster, das auf " *" endet, auch auf den Befehl ohne Argumente: "git status *" passt auf "git status".','resources ist eine Liste, etwa alle Dateien eines Patches. Ist eine Ressource deny, ist das Ergebnis deny. Sonst ergibt ein ask insgesamt ask, sonst allow. rules darf nicht verändert werden.'],
+    starter:L('function decide(rules, action, resources) {','  // 1. Muster in einen regulären Ausdruck übersetzen (Sonderzeichen maskieren)','  // 2. je Ressource die letzte passende Regel suchen, Standard "ask"','  // 3. Ergebnisse zusammenfassen: deny vor ask vor allow','  const rule = rules.find((r) => r.action === action);','  return rule ? rule.effect : "ask";','}'),
+    cases:[
+      {name:'Lesen erlaubt',args:[[{action:'*',resource:'*',effect:'ask'},{action:'read',resource:'*',effect:'allow'},{action:'read',resource:'*.env',effect:'deny'}],'read',['src/app.js']],expected:'allow'},
+      {name:'.env in Unterordner verboten',args:[[{action:'*',resource:'*',effect:'ask'},{action:'read',resource:'*',effect:'allow'},{action:'read',resource:'*.env',effect:'deny'}],'read',['config/.env']],expected:'deny'},
+      {name:'.env.example ist nicht *.env',args:[[{action:'*',resource:'*',effect:'ask'},{action:'read',resource:'*',effect:'allow'},{action:'read',resource:'*.env',effect:'deny'}],'read',['.env.example']],expected:'allow'},
+      {name:'letzte Regel gewinnt',args:[[{action:'read',resource:'*.env',effect:'deny'},{action:'read',resource:'*',effect:'allow'}],'read',['.env']],expected:'allow'},
+      {name:'shell ohne Argumente',args:[[{action:'shell',resource:'*',effect:'ask'},{action:'shell',resource:'git status *',effect:'allow'}],'shell',['git status']],expected:'allow'},
+      {name:'shell mit Argumenten',args:[[{action:'shell',resource:'*',effect:'ask'},{action:'shell',resource:'git status *',effect:'allow'},{action:'shell',resource:'git push *',effect:'deny'}],'shell',['git push origin main']],expected:'deny'},
+      {name:'kein Präfix-Treffer ohne Leerzeichen',args:[[{action:'shell',resource:'git status *',effect:'allow'}],'shell',['git statusx']],expected:'ask'},
+      {name:'Patch ganz unter fixtures',args:[[{action:'*',resource:'*',effect:'ask'},{action:'edit',resource:'fixtures/*',effect:'allow'}],'edit',['fixtures/a.json','fixtures/b/c.json']],expected:'allow'},
+      {name:'Patch teils außerhalb',args:[[{action:'*',resource:'*',effect:'ask'},{action:'edit',resource:'fixtures/*',effect:'allow'}],'edit',['fixtures/a.json','src/app.js']],expected:'ask'},
+      {name:'ein deny entscheidet',args:[[{action:'*',resource:'*',effect:'ask'},{action:'read',resource:'*',effect:'allow'},{action:'read',resource:'*.env',effect:'deny'}],'read',['README.md','.env','src/x.js']],expected:'deny'},
+      {name:'MCP-Tool mit Bindestrich',args:[[{action:'*',resource:'*',effect:'allow'},{action:'mcp-atlassian_*',resource:'*',effect:'deny'}],'mcp-atlassian_create_issue',['*']],expected:'deny'},
+      {name:'Bindestrich ist kein Unterstrich',args:[[{action:'*',resource:'*',effect:'allow'},{action:'mcp-atlassian_*',resource:'*',effect:'deny'}],'mcp_atlassian_create_issue',['*']],expected:'allow'},
+      {name:'? steht für genau ein Zeichen',args:[[{action:'read',resource:'*',effect:'allow'},{action:'read',resource:'log?.txt',effect:'deny'}],'read',['log12.txt']],expected:'allow'},
+      {name:'? trifft ein Zeichen',args:[[{action:'read',resource:'*',effect:'allow'},{action:'read',resource:'log?.txt',effect:'deny'}],'read',['log1.txt']],expected:'deny'},
+      {name:'Sonderzeichen wörtlich',args:[[{action:'read',resource:'a+b.txt',effect:'allow'}],'read',['aab.txt']],expected:'ask'},
+      {name:'deny schlägt ask',args:[[{action:'read',resource:'*.env',effect:'deny'}],'read',['README.md','.env']],expected:'deny'},
+      {name:'keine Regeln',args:[[],'webfetch',['https://example.test/']],expected:'ask'}
+    ],
+    rules:[
+      need('Muster wird über die ganze Zeichenkette verankert (^ … $)',/["'`]\^["'`]|\/\^|\$["'`]\s*\)/),
+      bad(/\brules\s*\.\s*(?:reverse|sort|splice|pop|shift)\s*\(/,'Verändere die Regelliste nicht. Lies sie rückwärts oder merke dir den letzten Treffer.'),
+      bad(/\brules\s*\.\s*find\s*\(/,'find liefert die erste passende Regel. Es gewinnt aber die letzte.'),
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/[^=!<>]==[^=]/,'Verwende === statt ==, damit keine stille Typumwandlung passiert.')
+    ],
+    solution:L('function decide(rules, action, resources) {','  const toRegex = (pattern) =>','    new RegExp("^" + pattern.split("").map((ch) => (ch === "*" ? "[\\\\s\\\\S]*" : ch === "?" ? "[\\\\s\\\\S]" : ch.replace(/[\\\\^$.|+()[\\]{}]/g, "\\\\$&"))).join("") + "$");','  const matches = (pattern, value, isShell) =>','    toRegex(pattern).test(value) || (isShell && pattern.endsWith(" *") && pattern.slice(0, -2) === value);','  const effects = resources.map((resource) => {','    let effect = "ask";','    for (const rule of rules) {','      if (matches(rule.action, action, false) && matches(rule.resource, resource, action === "shell")) effect = rule.effect;','    }','    return effect;','  });','  if (effects.includes("deny")) return "deny";','  return effects.includes("ask") ? "ask" : "allow";','}'),
+    hint:'Übersetze jedes Muster Zeichen für Zeichen: * und ? werden zu Regex-Teilen, alle anderen Zeichen maskierst du. Dann läufst du einmal von vorn nach hinten durch die Regeln und überschreibst das Ergebnis bei jedem Treffer.',
+    why:'„Die letzte passende Regel gewinnt“ ist einfach zu lesen, aber leicht falsch zu bauen: Eine breite Erlaubnis am Ende hebt jedes frühere Verbot auf. Wer die Auswertung nachrechnet, sieht Lücken vor dem ersten Lauf. Bei mehreren Ressourcen zählt die strengste Antwort. Eine Liste ist aber keine Sandbox: Shell-Befehle können Dateien auch ohne die Aktion read lesen. Prüfe manuell: Lege die Regeln in einem Wegwerfprojekt in opencode.jsonc ab und lass den Agent dieselben Aktionen ausführen. Er fragt, blockiert oder handelt genau wie deine Funktion.'}
+];
+W.add('mcp',tasks_mcp);
+W.order('mcp');
 })();

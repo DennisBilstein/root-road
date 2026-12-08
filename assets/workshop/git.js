@@ -2,7 +2,7 @@
 (function(){
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
 var tasks=[
-  {id:'git-w1',modules:['m61'],level:'schwer',type:'write',language:'shell',rows:14,
+  {id:'git-w1',modules:['m61'],lesson:'m61-l3',level:'schwer',type:'write',language:'shell',rows:14,
     title:'Feature-Branch sauber einreichen',
     text:'Schreibe die Befehlsfolge, mit der du eine Änderung an lesson.php auf einem eigenen Branch einreichst.',
     details:['Erzeuge den Branch feature/lernplan und wechsle darauf (git switch -c).','Prüfe mit git status, stage nur die Datei lesson.php, sieh dir den vorgemerkten Diff an (git diff --staged), bevor du committest.','Commit mit einer Nachricht im Conventional-Commits-Stil: feat(lesson): add study plan.','Lade den Branch hoch und setze den Upstream (git push -u origin feature/lernplan).'],
@@ -22,7 +22,7 @@ var tasks=[
     solution:L('git switch -c feature/lernplan','git status','git add lesson.php','git diff --staged','git commit -m "feat(lesson): add study plan"','git push -u origin feature/lernplan'),
     hint:'Der Weg ist: Branch, ansehen, gezielt vormerken, Vorgemerktes prüfen, committen, hochladen.',
     why:'Wer gezielt staged und den Diff vor dem Commit liest, bringt keine Zufallsdateien ins Repository. Ein eigener Branch hält main sauber.'},
-  {id:'git-w2',modules:['m64'],level:'schwer',type:'write',language:'shell',rows:14,
+  {id:'git-w2',modules:['m64'],lesson:'m64-l1',level:'schwer',type:'write',language:'shell',rows:14,
     title:'Fehler zurücknehmen, ohne Arbeit zu zerstören',
     text:'Schreibe die passenden Befehle für drei Situationen – ohne zerstörerische Varianten.',
     details:['1. Die letzte, noch nicht hochgeladene Commit-Nachricht hat einen Tippfehler: ändere sie auf „fix(api): handle empty list“.','2. Die Datei secrets.txt ist versehentlich gestaged: nimm sie aus dem Staging zurück, ohne die Datei zu löschen (git restore --staged).','3. Der Commit abc1234 ist schon hochgeladen und fehlerhaft: mache ihn mit einem neuen Commit rückgängig (git revert).','Nicht erlaubt: git reset --hard und Force-Push.'],
@@ -42,7 +42,7 @@ var tasks=[
 ];
 W.add('git',tasks);
 W.add('git',[
-{id:'git-w3',modules:['m65'],level:'schwer',type:'write',language:'shell',rows:14,
+{id:'git-w3',modules:['m65'],lesson:'m65-l4',level:'schwer',type:'write',language:'shell',rows:14,
   title:'Das Repository nur lesen und verstehen',
   text:'Schreibe fünf Git-Befehle, die ein Repository untersuchen, ohne etwas zu verändern.',
   details:['1. Welchen Objekttyp hat HEAD? (git cat-file -t HEAD)','2. Welche Dateien und Ordner enthält der Baum von HEAD? (git ls-tree HEAD)','3. Wo stand HEAD zuletzt? Zeige die letzten fünf Einträge. (git reflog -n 5)','4. Wer hat Zeile 12 von app.js zuletzt geändert? (git blame -L 12,12 app.js)','5. Kurzer Status mit Branch-Infos. (git status --short --branch)','Reihenfolge wie oben, jeweils ein Befehl pro Zeile. Es dürfen keine verändernden Befehle vorkommen.'],
@@ -59,7 +59,7 @@ W.add('git',[
   solution:L('git cat-file -t HEAD','git ls-tree HEAD','git reflog -n 5','git blame -L 12,12 app.js','git status --short --branch'),
   hint:'Die „Plumbing“-Befehle (cat-file, ls-tree) zeigen die Objekte hinter den Commits, reflog zeigt die Bewegungen von HEAD.',
   why:'Wer die Objekte (Commit, Baum, Blob) und das Reflog kennt, kann auch scheinbar verlorene Arbeit wiederfinden und Fehlermeldungen einordnen.'},
-{id:'git-w4',modules:['m62'],level:'schwer',type:'write',language:'shell',rows:16,
+{id:'git-w4',modules:['m62'],lesson:'m62-l4',level:'schwer',type:'write',language:'shell',rows:16,
   title:'Feature-Branch aktualisieren und zusammenführen',
   text:'Schreibe die Befehlsfolge: Dein privater Branch feature/search soll auf den neuesten Stand von origin/main gebracht und dann in main übernommen werden.',
   details:['Wechsle auf feature/search (git switch) und hole die Änderungen (git fetch origin).','Setze den Branch auf origin/main auf (git rebase origin/main). Es gibt einen Konflikt in src/search.js: Markiere ihn als gelöst (git add src/search.js) und mache weiter (git rebase --continue).','Wechsle auf main und führe feature/search mit einem echten Merge-Commit zusammen (git merge --no-ff feature/search).','Lösche den fertigen Branch sicher mit git branch -d feature/search (nicht -D).','Kein Force-Push, kein interaktives Rebase.'],
@@ -80,7 +80,7 @@ W.add('git',[
   solution:L('git switch feature/search','git fetch origin','git rebase origin/main','git add src/search.js','git rebase --continue','git switch main','git merge --no-ff feature/search','git branch -d feature/search'),
   hint:'Erst fetch, damit origin/main aktuell ist. Rebase schreibt nur deinen PRIVATEN Branch um, in main wird anschließend zusammengeführt.',
   why:'Rebase hält die Historie linear, merge --no-ff dokumentiert, dass ein Feature zusammenkam. Die Regel: nie umschreiben, was andere schon haben.'},
-{id:'git-w5',modules:['m63'],level:'schwer',type:'write',language:'shell',rows:16,
+{id:'git-w5',modules:['m63'],lesson:'m63-l1',level:'schwer',type:'write',language:'shell',rows:16,
   title:'Abgelehnten Push sauber lösen',
   text:'Dein git push origin main wurde mit „non-fast-forward“ abgelehnt, weil jemand anderes zuerst gepusht hat. Schreibe die Befehle für den sauberen Weg.',
   details:['Hole zuerst den Stand des Servers: git fetch origin.','Sieh nach, welche Commits dir fehlen: git log --oneline HEAD..origin/main.','Lege deine lokalen Commits obenauf: git pull --rebase origin main.','Lade danach hoch: git push origin main.','Verwende keine Force-Option. Auch --force-with-lease ist hier nicht nötig.'],
@@ -98,4 +98,171 @@ W.add('git',[
   hint:'Der Server lehnt ab, weil dir seine neuen Commits fehlen. Hole sie, setze deine darauf und lade dann hoch.',
   why:'Ein abgelehnter Push ist ein Schutz, kein Fehler. Wer erst integriert und dann pusht, überschreibt nie die Arbeit der anderen.'}
 ]);
+var tasks_git=[
+  {id:'git-x1',modules:['m61'],lesson:'m61-l2',level:'leicht',type:'write',language:'shell',rows:8,
+    title:'Identität für den neuen Laptop',
+    text:'Mira hat einen neuen Laptop. Ihr erster Commit im Kursprojekt erscheint als „mira@laptop.local“, und neue Repositories starten mit dem Branch master statt main. Richte Git einmal für ihr Benutzerkonto ein.',
+    details:['Setze user.name auf „Mira Kaya“ und user.email auf „mira.kaya@example.org“, beides für den Benutzer (--global), nicht für das ganze System.','Setze init.defaultBranch auf main.','Zeige zum Schluss alle globalen Einstellungen an (git config --global --list oder git config list --global).'],
+    starter:L('# Git einrichten','',''),
+    rules:[
+      need('user.name global auf „Mira Kaya“',/^git\s+config\s+(?:set\s+)?--global\s+(?:set\s+)?user\.name\s+(["'])Mira Kaya\1\s*$/m),
+      need('user.email global auf mira.kaya@example.org',/^git\s+config\s+(?:set\s+)?--global\s+(?:set\s+)?user\.email\s+(["']?)mira\.kaya@example\.org\1\s*$/m),
+      need('init.defaultBranch main',/^git\s+config\s+(?:set\s+)?--global\s+(?:set\s+)?init\.defaultBranch\s+main\s*$/m),
+      need('globale Einstellungen anzeigen',/^git\s+config\s+(?:--global\s+(?:--list|-l|list)|list\s+--global)\s*$/m),
+      bad(/\bgit\s+config\b[^\n]*--system\b|^\s*sudo\b/m,'--system und sudo ändern die Einstellungen für alle Benutzer des Rechners. Deine Identität gehört zu deinem Konto (--global).'),
+      bad(/\bgit\s+config\b[^\n]*\b(?:password|token|credential\.\w*\s+\S*:)/i,'Passwörter und Tokens gehören nicht in die Git-Konfiguration. Nutze einen Credential-Helper oder SSH-Schlüssel.')
+    ],
+    solution:L('git config --global user.name "Mira Kaya"','git config --global user.email "mira.kaya@example.org"','git config --global init.defaultBranch main','git config --global --list'),
+    hint:'Drei Mal dasselbe Muster: git config --global schluessel wert. Namen mit Leerzeichen brauchen Anführungszeichen.',
+    why:'Name und E-Mail stehen in jedem Commit und lassen sich nach dem Push nur durch Umschreiben der Historie ändern. --global schreibt in ~/.gitconfig und gilt für alle Repositories dieses Benutzers; ein einzelnes Projekt kann ohne --global abweichen. init.defaultBranch wirkt nur auf neu angelegte Repositories. Prüfe manuell: git config --global --show-origin user.email zeigt die Datei ~/.gitconfig, und nach git init in einem leeren Ordner meldet git status „On branch main“.'},
+
+  {id:'git-x2',modules:['m61'],lesson:'m61-l4',level:'leicht',type:'write',language:'shell',rows:8,
+    title:'Commit-Nachricht für den Warenkorb-Fix',
+    text:'Im Shop ließ sich die Menge im Warenkorb auf 0 setzen, danach war der Artikel unsichtbar, aber noch im Gesamtpreis. Der Fix in src/cart.js ist fertig. Bisher committet das Team mit „fix“. Schreib eine Nachricht, die man in einem halben Jahr noch versteht.',
+    details:['Stage nur src/cart.js.','Zusammenfassung im Conventional-Commits-Stil, Imperativ, höchstens 50 Zeichen: fix(cart): keep quantity at least 1','Ein zweites -m ergibt den Nachrichtentext nach einer Leerzeile. Beschreibe darin das Warum, zum Beispiel: „Quantity 0 hid the item but kept it in the total.“'],
+    starter:L('git add .','git commit -am "fix"'),
+    rules:[
+      need('git add src/cart.js',/^git\s+add\s+(?:--\s+)?src\/cart\.js\s*$/m),
+      need('Zusammenfassung fix(cart): keep quantity at least 1',/^git\s+commit\s+-m\s+(["'])fix\(cart\):\s*keep quantity at least 1\1/m),
+      need('zweites -m mit einer Begründung',/^git\s+commit\s+-m\s+(["'])[^"'\n]+\1\s+-m\s+(["'])[^"'\n]{15,}\2\s*$/m),
+      bad(/^git\s+add\s+(?:-A|--all|\.)\s*$/m,'git add . nimmt alles mit, auch Zufallsdateien. Nenne die Datei.'),
+      bad(/^git\s+commit\s+-a/m,'-a staged alle geänderten Dateien ungesehen. Stage gezielt mit git add.'),
+      bad(/\s-m\s+(["'])\s*(?:fix|wip|update|changes?|stuff|aenderungen)\s*\1/i,'„fix“ oder „wip“ sagt nicht, was und warum. Beschreibe die Änderung.')
+    ],
+    solution:L('git add src/cart.js','git commit -m "fix(cart): keep quantity at least 1" -m "Quantity 0 hid the item but kept it in the total."'),
+    hint:'Die erste Zeile sagt, was der Commit tut. Der Text darunter sagt, warum er nötig war. Den Diff kennt Git schon.',
+    why:'Mehrere -m-Optionen werden als eigene Absätze verbunden, die erste wird zur Betreffzeile. Kurze Betreffzeilen passen in git log --oneline und in die Liste von Pull Requests; das Präfix fix(cart) erlaubt automatische Changelogs. Prüfe manuell: git log -1 zeigt Betreff, Leerzeile und Begründung, und git show --stat HEAD listet nur src/cart.js.'},
+
+  {id:'git-x3',modules:['m61'],lesson:'m61-l5',level:'leicht',type:'write',language:'shell',rows:12,
+    title:'.gitignore für das Laravel-Projekt',
+    text:'Im Laravel-Projekt zeigt git status hunderte Dateien aus vendor/ und node_modules/, dazu .env mit dem Datenbankpasswort und .env.testing. Die Vorlage .env.example soll aber im Repository bleiben. Schreib die .gitignore.',
+    details:['Ignoriere .env und alle Varianten wie .env.testing, nimm .env.example mit einer Ausnahme (!) wieder auf. Die Ausnahme muss nach dem Muster stehen, das sie aufhebt.','Ignoriere die Ordner vendor/ und node_modules/ sowie alle Dateien mit der Endung .log.','Lockdateien (composer.lock, package-lock.json) bleiben im Repository.'],
+    starter:L('# .gitignore','.env.example'),
+    rules:[
+      need('.env ignoriert',/^\/?\.env\*?\s*$/m),
+      need('Varianten .env.* ignoriert',/^\/?\.env\.?\*\s*$/m),
+      need('Ausnahme !.env.example nach dem Muster',/^\/?\.env\.?\*\s*$[\s\S]*^!\/?\.env\.example\s*$/m),
+      need('vendor/ ignoriert',/^\/?vendor\/?\s*$/m),
+      need('node_modules/ ignoriert',/^\/?node_modules\/?\s*$/m),
+      need('*.log ignoriert',/^\*\.log\s*$/m),
+      bad(/^\/?\.env\.example\s*$/m,'Die Vorlage .env.example gehört ins Repository. Ignoriere sie nicht, sondern nimm sie mit ! wieder auf.'),
+      bad(/^\/?(?:composer\.lock|package-lock\.json)\s*$/m,'Lockdateien halten die Versionen aller Abhängigkeiten fest. Sie gehören ins Repository.'),
+      bad(/^\*\s*$/m,'* ignoriert alles. Nenne die Muster einzeln.')
+    ],
+    solution:L('# Geheimnisse','.env','.env.*','!.env.example','','# Abhängigkeiten','/vendor/','/node_modules/','','# Protokolle','*.log'),
+    hint:'Git liest die Muster von oben nach unten, das letzte passende gewinnt. Darum steht die Ausnahme hinter .env.*.',
+    why:'Ein führender Schrägstrich bindet ein Muster an den Ordner der .gitignore, ein Schrägstrich am Ende trifft nur Ordner. .gitignore wirkt nur auf Dateien, die Git noch nicht verfolgt: Wurde .env schon committet, entfernst du sie mit git rm --cached .env und tauschst das Passwort aus, denn es steht weiter in der Historie. Prüfe manuell: git check-ignore -v .env.testing nennt die passende Zeile, und git check-ignore .env.example gibt nichts aus.'},
+
+  {id:'git-x4',modules:['m62'],lesson:'m62-l1',level:'leicht',type:'write',language:'shell',rows:8,
+    title:'Eigener Branch für den Login-Fehler',
+    text:'Nach dem Login landen Nutzer auf der Startseite statt auf der zuvor besuchten Seite. Du willst den Fehler beheben, ohne direkt auf main zu arbeiten. Lege von main aus einen eigenen Branch an und wechsle darauf.',
+    details:['Wechsle zuerst auf main.','Lege den Branch fix/login-redirect an und wechsle im selben Schritt darauf: git switch -c.','Lass dir zur Kontrolle den aktuellen Branch anzeigen: git branch --show-current.'],
+    starter:L('# Branch anlegen','git branch fix/login-redirect'),
+    rules:[
+      need('git switch main',/^git\s+switch\s+main\s*$/m),
+      need('git switch -c fix/login-redirect nach dem Wechsel auf main',/^git\s+switch\s+main\s*$[\s\S]*^git\s+switch\s+(?:-c|--create)\s+fix\/login-redirect\s*$/m),
+      need('git branch --show-current',/^git\s+branch\s+--show-current\s*$/m),
+      bad(/^git\s+checkout\b/m,'checkout wechselt Branches und überschreibt auch Dateien. Für Branches ist git switch eindeutig.'),
+      bad(/\bgit\s+switch\s+(?:-C|--force-create)\b/,'-C setzt einen vorhandenen Branch gleichen Namens zurück. Nimm -c: Git bricht dann ab, statt Arbeit zu überschreiben.'),
+      bad(/^git\s+branch\s+fix\/login-redirect\s*$/m,'git branch legt den Branch nur an, du bleibst auf main. git switch -c legt an und wechselt.')
+    ],
+    solution:L('git switch main','git switch -c fix/login-redirect','git branch --show-current'),
+    hint:'switch wechselt, -c steht für create. Ohne -c erwartet Git einen Branch, den es schon gibt.',
+    why:'Ein Branch ist nur ein beweglicher Zeiger auf einen Commit. Neue Commits landen auf fix/login-redirect, main bleibt unverändert und lässt sich jederzeit für einen anderen Fix nutzen. git switch kam mit Git 2.23 und trennt das Wechseln von Branches vom Wiederherstellen von Dateien (git restore). Prüfe manuell: git branch --show-current gibt fix/login-redirect aus, und git log --oneline -1 main zeigt denselben Commit wie vor dem Wechsel.'},
+
+  {id:'git-x5',modules:['m65'],lesson:'m65-l5',level:'leicht',type:'write',language:'shell',rows:8,
+    title:'„detached HEAD“ ohne Verlust verlassen',
+    text:'Du hast das Release v2.3.0 ausgecheckt, um einen Cache auszuprobieren, und zwei Commits gemacht. git status meldet „HEAD detached from v2.3.0“. Die zwei Commits gehören zu keinem Branch. Sichere sie, bevor du zurück auf main gehst.',
+    details:['Sieh dir den Zustand mit git status an.','Lege an der aktuellen Stelle den Branch experiment/cache an und wechsle darauf (git switch -c).','Wechsle erst danach auf main.'],
+    starter:L('git status','git switch main'),
+    rules:[
+      need('git status',/^git\s+status\b[^\n]*$/m),
+      need('Branch experiment/cache an der aktuellen Stelle',/^git\s+(?:switch\s+(?:-c|--create)|branch)\s+experiment\/cache\s*$/m),
+      need('danach git switch main',/^git\s+(?:switch\s+(?:-c|--create)|branch)\s+experiment\/cache\s*$[\s\S]*^git\s+switch\s+main\s*$/m),
+      bad(/(?<![\s\S])(?:(?!git\s+(?:switch\s+(?:-c|--create)|branch)\s+experiment)[\s\S])*?^git\s+(?:switch|checkout)\s+main\b/m,'Wechselst du vor dem Sichern auf main, hängen die zwei Commits an keinem Branch mehr. Lege zuerst experiment/cache an.'),
+      bad(/\bgit\s+(?:reset\s+--hard|stash|gc|prune)\b/,'Das sichert die Commits nicht. Ein Branch genügt.')
+    ],
+    solution:L('git status','git switch -c experiment/cache','git switch main'),
+    hint:'Commits ohne Branch findet nur das Reflog wieder. Ein Branchname an der aktuellen Stelle macht sie dauerhaft erreichbar.',
+    why:'„detached HEAD“ heißt: HEAD zeigt direkt auf einen Commit statt auf einen Branch. Neue Commits sind möglich, aber kein Name hält sie fest. Nach dem Wechsel warnt Git, dass Commits zurückbleiben, und die Garbage Collection kann sie später entfernen. git switch -c gibt ihnen einen Namen. Prüfe manuell: git log --oneline -3 experiment/cache zeigt deine zwei Commits über v2.3.0.'},
+
+  {id:'git-x6',modules:['m62'],lesson:'m62-l3',level:'mittel',type:'write',language:'shell',rows:14,
+    title:'Konflikt in der Preisberechnung auflösen',
+    text:'Du führst feature/price in main zusammen. Auf beiden Seiten wurde dieselbe Zeile in src/price.js geändert: einmal der Rabatt, einmal die Rundung. Git hält mit „CONFLICT (content)“ an. Schreib die Befehle bis zum fertigen Merge-Commit.',
+    details:['git switch main, dann git merge feature/price. Mit git status siehst du die Datei unter „Unmerged paths“.','Die Datei bearbeitest du im Editor (als Kommentarzeile notieren). Prüfe danach mit git diff --check, dass keine Konfliktmarker mehr übrig sind.','Markiere nur src/price.js als gelöst und schließe mit git merge --continue ab.','Übernimm nicht blind eine Seite (-X ours/theirs, checkout --ours): Beide Änderungen sollen erhalten bleiben.'],
+    starter:L('git switch main','git merge feature/price','git add .','git commit -m "merge"'),
+    rules:[
+      need('git switch main vor dem Merge',/^git\s+switch\s+main\s*$[\s\S]*^git\s+merge\s+feature\/price\s*$/m),
+      need('git status nach dem Merge',/^git\s+merge\s+feature\/price\s*$[\s\S]*^git\s+status\b/m),
+      need('git diff --check vor dem Stagen',/^git\s+diff\s+--check\s*$[\s\S]*^git\s+add\s+src\/price\.js\s*$/m),
+      need('git add src/price.js',/^git\s+add\s+src\/price\.js\s*$/m),
+      need('Merge abschließen nach dem Stagen',/^git\s+add\s+src\/price\.js\s*$[\s\S]*^git\s+(?:merge\s+--continue|commit\s+--no-edit|commit)\s*$/m),
+      bad(/^git\s+add\s+(?:-A|--all|\.)\s*$/m,'Stage nur die gelöste Datei. Sonst landet auch noch Unaufgelöstes im Merge-Commit.'),
+      bad(/\s-X\s*(?:ours|theirs)\b|--strategy-option|\bcheckout\s+--(?:ours|theirs)\b|\brestore\s+--(?:ours|theirs)\b/,'Damit gewinnt blind eine Seite, die andere Änderung geht verloren. Löse den Konflikt in der Datei.'),
+      bad(/^git\s+commit\s+-a/m,'commit -a staged alles ungesehen. Stage die gelöste Datei gezielt.')
+    ],
+    solution:L('git switch main','git merge feature/price','git status','# src/price.js im Editor auflösen und Marker entfernen','git diff --check','git add src/price.js','git merge --continue'),
+    hint:'Erst ansehen (status), dann im Editor lösen, dann prüfen (diff --check), dann gezielt stagen und abschließen.',
+    why:'Ein Konflikt bedeutet nicht, dass etwas kaputt ist. Git weiß nur nicht, welche Änderung fachlich richtig ist, und markiert die Stelle mit <<<<<<<, ======= und >>>>>>>. git diff --check meldet übrig gebliebene Marker, bevor sie im Commit landen. git merge --continue erstellt den Merge-Commit wie git commit. Im Zweifel bringt git merge --abort den Stand vor dem Merge zurück. Prüfe manuell: Die Tests der Preisberechnung laufen, und git log --oneline --graph -3 zeigt den Merge-Commit mit zwei Eltern.'},
+
+  {id:'git-x7',modules:['m62'],lesson:'m62-l4',level:'mittel',type:'write',language:'shell',rows:12,
+    title:'Feature-Branch nachziehen und sicher hochladen',
+    text:'Dein Branch feature/export liegt schon auf dem Server, nur du arbeitest daran. main ist inzwischen um fünf Commits weiter. Der Pull Request soll ohne Merge-Commits auf dem neuesten main aufsetzen. Nach dem Rebase lehnt der Server einen normalen Push ab.',
+    details:['Wechsle auf feature/export und hole den Serverstand mit git fetch origin.','Setze den Branch mit git rebase origin/main auf.','Lade mit git push --force-with-lease origin feature/export hoch. Das überschreibt nur, wenn auf dem Server noch der Stand liegt, den du zuletzt gesehen hast.','Kein git pull und kein --force ohne lease.'],
+    starter:L('git switch feature/export','git pull origin main','git push --force origin feature/export'),
+    rules:[
+      need('git switch feature/export',/^git\s+switch\s+feature\/export\s*$/m),
+      need('git fetch origin vor dem Rebase',/^git\s+fetch\s+origin\s*$[\s\S]*^git\s+rebase\s+origin\/main\s*$/m),
+      need('git rebase origin/main',/^git\s+rebase\s+origin\/main\s*$/m),
+      need('git push --force-with-lease origin feature/export',/^git\s+push\s+(?:--force-with-lease(?:=feature\/export)?\s+(?:--force-if-includes\s+)?|--force-if-includes\s+--force-with-lease\s+)origin\s+feature\/export\s*$/m),
+      bad(/\bgit\s+push\b[^\n]*(?:--force(?![-\w])|\s-f\b)/,'--force überschreibt den Server auch dann, wenn dort inzwischen fremde Commits liegen. Nimm --force-with-lease.'),
+      bad(/\bgit\s+push\b[^\n]*--force[^\n]*\bmain\b/,'Den geteilten Branch main schreibst du nie um.'),
+      bad(/^git\s+pull\b/m,'git pull holt main per Merge herein. Gewünscht ist fetch und rebase.')
+    ],
+    solution:L('git switch feature/export','git fetch origin','git rebase origin/main','git push --force-with-lease origin feature/export'),
+    hint:'Rebase erzeugt neue Commits mit neuen Hashes. Darum lehnt der Server den Push ab, und darum braucht es die sichere Force-Variante.',
+    why:'--force-with-lease vergleicht den Serverstand mit deinem Remote-Tracking-Branch origin/feature/export. Hat jemand anderes dazwischen gepusht, bricht der Push ab, statt dessen Arbeit zu löschen. Ein git fetch direkt vor dem Push würde diesen Schutz aushebeln, weil der lokale Vergleichswert dann schon den fremden Stand kennt; --force-if-includes schließt diese Lücke. Prüfe manuell: git log --oneline --graph origin/main..feature/export zeigt nur deine Commits, linear über main.'},
+
+  {id:'git-x8',modules:['m64'],lesson:'m64-l2',level:'mittel',type:'write',language:'shell',rows:12,
+    title:'Drei Commits nach reset --hard zurückholen',
+    text:'Auf deinem lokalen Branch feature/report hast du versehentlich git reset --hard HEAD~3 ausgeführt. Drei Commits mit dem Monatsbericht sind aus git log verschwunden. Hochgeladen war noch nichts. Hol sie zurück, ohne noch einmal reset --hard zu benutzen.',
+    details:['Finde den Stand vor dem Reset: git reflog -n 10. Laut Ausgabe ist es HEAD@{1}.','Sichere ihn als Branch: git branch rescue/report HEAD@{1}. Prüfe mit git log --oneline -5 rescue/report, dass die drei Commits da sind.','Hol sie mit git merge --ff-only rescue/report auf feature/report zurück und lösche danach den Hilfsbranch mit git branch -d.'],
+    starter:L('git reset --hard HEAD@{1}'),
+    rules:[
+      need('git reflog',/^git\s+reflog\b[^\n]*$/m),
+      need('git branch rescue/report HEAD@{1}',/^git\s+branch\s+rescue\/report\s+(?:HEAD|feature\/report)@\{1\}\s*$/m),
+      need('git log --oneline rescue/report zur Kontrolle',/^git\s+log\s+--oneline\b[^\n]*\brescue\/report\s*$/m),
+      need('git merge --ff-only rescue/report',/^git\s+merge\s+--ff-only\s+rescue\/report\s*$/m),
+      need('git branch -d rescue/report nach dem Merge',/^git\s+merge\s+--ff-only\s+rescue\/report\s*$[\s\S]*^git\s+branch\s+-d\s+rescue\/report\s*$/m),
+      bad(/\breset\s+--hard\b/,'Mit reset --hard hat das Problem angefangen. Sichere den Stand zuerst als Branch.'),
+      bad(/\b(?:reflog\s+expire|gc|prune)\b/,'Das löscht genau die Reflog-Einträge und Objekte, die du gerade brauchst.'),
+      bad(/\bgit\s+branch\s+-D\b/,'-D löscht auch ungemergte Arbeit. -d bricht ab, wenn noch etwas fehlt.')
+    ],
+    solution:L('git reflog -n 10','git branch rescue/report HEAD@{1}','git log --oneline -5 rescue/report','git merge --ff-only rescue/report','git branch -d rescue/report'),
+    hint:'Das Reflog merkt sich jede Bewegung von HEAD. HEAD@{0} ist der Reset, HEAD@{1} der Stand davor.',
+    why:'reset --hard verschiebt nur den Branchzeiger; die Commits bleiben als Objekte erhalten und sind über das Reflog erreichbar, standardmäßig 30 Tage für unerreichbare Einträge. Ein Branch macht sie wieder dauerhaft erreichbar. --ff-only verschiebt feature/report nur vor und bricht ab, falls die Geschichte inzwischen anders verläuft. Das Reflog ist lokal: Nicht committete Änderungen rettet es nicht. Prüfe manuell: git log --oneline -4 feature/report zeigt wieder die drei Bericht-Commits, und git status meldet einen sauberen Arbeitsbereich.'},
+
+  {id:'git-x9',modules:['m63'],lesson:'m63-l2',level:'mittel',type:'write',language:'shell',rows:14,
+    title:'Fork für einen Pull Request vorbereiten',
+    text:'Du willst im Open-Source-Projekt acme/shop einen Tippfehler im Checkout beheben. Schreibrechte hast du dort nicht, deshalb hast du den Fork mira/shop angelegt. Richte die Remotes ein und lade einen Branch hoch, aus dem du den Pull Request öffnest.',
+    details:['Klone deinen Fork: git clone https://github.com/mira/shop.git und wechsle mit cd shop hinein.','Füge das Originalprojekt als Remote upstream hinzu (https://github.com/acme/shop.git), prüfe mit git remote -v und hole es mit git fetch upstream.','Lege fix/checkout-typo direkt auf upstream/main an, nicht auf dem eventuell veralteten main deines Forks.','Nach dem Commit lädst du in deinen Fork hoch: git push -u origin fix/checkout-typo.'],
+    starter:L('git clone https://github.com/acme/shop.git','cd shop','git switch -c fix/checkout-typo','git push upstream fix/checkout-typo'),
+    rules:[
+      need('Fork klonen',/^git\s+clone\s+https:\/\/github\.com\/mira\/shop(?:\.git)?\s*$/m),
+      need('cd shop',/^cd\s+shop\s*$/m),
+      need('git remote add upstream https://github.com/acme/shop.git',/^git\s+remote\s+add\s+upstream\s+https:\/\/github\.com\/acme\/shop(?:\.git)?\s*$/m),
+      need('git remote -v',/^git\s+remote\s+(?:-v|--verbose)\s*$/m),
+      need('git fetch upstream',/^git\s+fetch\s+upstream\s*$/m),
+      need('Branch auf upstream/main nach dem Fetch',/^git\s+fetch\s+upstream\s*$[\s\S]*^git\s+switch\s+(?:-c|--create)\s+fix\/checkout-typo\s+upstream\/main\s*$/m),
+      need('git push -u origin fix/checkout-typo',/^git\s+push\s+(?:-u|--set-upstream)\s+origin\s+fix\/checkout-typo\s*$/m),
+      bad(/^git\s+push\b[^\n]*\s(?:upstream|https:\/\/github\.com\/acme\/)/m,'In acme/shop darfst du nicht schreiben. Du pushst in deinen Fork (origin) und öffnest von dort den Pull Request.'),
+      bad(/\bgit\s+push\b[^\n]*(?:--force\b|\s-f\b)/,'Für einen neuen Branch braucht es keinen Force-Push.'),
+      bad(/^git\s+clone\s+https:\/\/github\.com\/acme\//m,'Klone deinen Fork. Das Original kommt als upstream dazu.')
+    ],
+    solution:L('git clone https://github.com/mira/shop.git','cd shop','git remote add upstream https://github.com/acme/shop.git','git remote -v','git fetch upstream','git switch -c fix/checkout-typo upstream/main','# Tippfehler beheben, git add, git commit','git push -u origin fix/checkout-typo'),
+    hint:'origin ist dein Fork, in den du schreibst. upstream ist das Original, aus dem du nur liest.',
+    why:'Der Pull Request vergleicht deinen Branch mit main im Original. Setzt der Branch auf upstream/main auf, enthält der Diff nur deine Änderung und keine alten Stände deines Forks. -u verknüpft den lokalen Branch mit origin/fix/checkout-typo, sodass spätere git push ohne Argumente reichen. Prüfe manuell: git remote -v zeigt origin auf mira/shop und upstream auf acme/shop, und auf GitHub bietet der Fork „Compare & pull request“ gegen acme/shop:main an.'}
+];
+W.add('git',tasks_git);
+W.order('git');
 })();

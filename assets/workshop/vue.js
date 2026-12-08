@@ -2,7 +2,7 @@
 (function(){
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
 var tasks=[
-  {id:'vue-w1',modules:['js-m2'],lesson:'js-m2-l1',level:'schwer',type:'write',language:'vue',rows:26,
+  {id:'vue-w1',modules:['js-m1'],lesson:'js-m1-l10',level:'schwer',type:'write',language:'vue',rows:26,
     title:'Aufgabenliste als Komponente',
     text:'Schreibe eine Single-File-Komponente mit <script setup>, einer Liste von Aufgaben, einem Eingabefeld zum Hinzufügen und einer Anzeige der offenen Aufgaben.',
     details:['Im Script: ref für die Aufgabenliste und das Eingabefeld, computed für die Zahl offener Aufgaben, eine Funktion add.','Im Template: v-model am Eingabefeld, @submit.prevent am <form>, v-for mit einem stabilen :key (task.id, nicht der Index), die Zahl der offenen Aufgaben im Text.','v-if und v-for stehen nie am selben Element.'],
@@ -24,7 +24,7 @@ var tasks=[
     solution:L('<script setup>','import { ref, computed } from "vue";','','const tasks = ref([{ id: 1, title: "Vue lernen", done: false }]);','const title = ref("");','const open = computed(() => tasks.value.filter((task) => !task.done).length);','','function add() {','  const text = title.value.trim();','  if (text === "") return;','  tasks.value.push({ id: Date.now(), title: text, done: false });','  title.value = "";','}','</script>','','<template>','  <form @submit.prevent="add">','    <label>Neue Aufgabe <input v-model="title"></label>','    <button type="submit">Hinzufügen</button>','  </form>','  <p>{{ open }} Aufgaben offen</p>','  <ul>','    <li v-for="task in tasks" :key="task.id">{{ task.title }}</li>','  </ul>','</template>'),
     hint:'refs brauchst du im Script mit .value, im Template nicht. Der key identifiziert jedes Element dauerhaft.',
     why:'Reaktiver Zustand (ref), abgeleitete Werte (computed) und stabile Schlüssel sind die Grundlage jeder Vue-Liste. Ohne sie entstehen veraltete Anzeigen und Fehler beim Umsortieren.'},
-  {id:'vue-w2',modules:['js-m2'],lesson:'js-m2-l1',level:'schwer',type:'write',language:'vue',rows:24,
+  {id:'vue-w2',modules:['js-m1'],lesson:'js-m1-l10',level:'schwer',type:'write',language:'vue',rows:24,
     title:'Child-Komponente mit Props und Events',
     text:'Schreibe die Komponente TaskItem: Sie bekommt eine Aufgabe als Prop, zeigt sie an und meldet Änderungen per Event nach oben.',
     details:['defineProps mit der Prop task (Objekt mit id, title, done). Nicht verändern!','defineEmits mit dem Event toggle.','Eine Checkbox, die den Zustand von task.done anzeigt (:checked) und beim Ändern das Event toggle mit der id auslöst.','Der Titel wird im Template angezeigt; durchgestrichen, wenn die Aufgabe erledigt ist (class-Bindung).'],

@@ -2,7 +2,7 @@
 (function(){
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
 W.add('linux',[
-{id:'linux-w1',modules:['lx-m1'],level:'schwer',type:'write',language:'shell',rows:16,
+{id:'linux-w1',modules:['lx-m1'],lesson:'lx-m1-l4',level:'schwer',type:'write',language:'shell',rows:16,
   title:'Logdatei auswerten und Rechte setzen',
   text:'Schreibe sechs Shell-Befehle, jeweils einer pro Zeile, in dieser Reihenfolge.',
   details:['1. Die fünf häufigsten IP-Adressen (erste Spalte) in access.log mit Anzahl: awk \'{print $1}\' access.log | sort | uniq -c | sort -rn | head -5','2. Wie viele Zeilen in access.log enthalten einen 5xx-Statuscode (Leerzeichen, 5, zwei Ziffern, Leerzeichen)? grep -c \' 5[0-9][0-9] \' access.log','3. Alle Dateien ab 10 MB unterhalb von /var/log, ohne Fehlermeldungen: find /var/log -type f -size +10M 2>/dev/null','4. Nur der Eigentümer darf die Datei secrets.env lesen und schreiben: chmod 600 secrets.env','5. deploy.sh für den Eigentümer ausführbar machen, ohne andere Rechte zu ändern: chmod u+x deploy.sh','6. Alle .tmp-Dateien in /tmp/build, die älter als 7 Tage sind, löschen: find /tmp/build -name \'*.tmp\' -mtime +7 -delete','Kein sudo, kein chmod 777, kein rm -rf.'],
@@ -23,7 +23,7 @@ W.add('linux',[
   solution:L('awk \'{print $1}\' access.log | sort | uniq -c | sort -rn | head -5','grep -c \' 5[0-9][0-9] \' access.log','find /var/log -type f -size +10M 2>/dev/null','chmod 600 secrets.env','chmod u+x deploy.sh','find /tmp/build -name \'*.tmp\' -mtime +7 -delete'),
   hint:'uniq zählt nur direkt aufeinanderfolgende Zeilen – deshalb vorher sort. u+x ändert nur das Ausführungsrecht des Eigentümers.',
   why:'Pipelines kombinieren kleine Werkzeuge zu Auswertungen. Genaue Rechte (600 statt 777) und gezielte Löschbefehle verhindern, dass Geheimnisse offenliegen oder Daten verloren gehen.'},
-{id:'linux-w2',modules:['lx-m2'],level:'schwer',type:'write',language:'shell',rows:30,
+{id:'linux-w2',modules:['lx-m2'],lesson:'lx-m2-l4',level:'schwer',type:'write',language:'shell',rows:30,
   title:'Robustes Backup-Skript',
   text:'Schreibe das Bash-Skript backup.sh, das ein Verzeichnis sicher in ein Archiv packt.',
   details:['Erste Zeile #!/usr/bin/env bash, danach set -euo pipefail.','Aufruf: ./backup.sh QUELLE ZIEL_DIR. Ohne genau zwei Argumente (if [[ $# -ne 2 ]]) gib auf der Fehlerausgabe "Aufruf: $0 QUELLE ZIEL_DIR" aus (>&2) und beende mit exit 2.','source_dir="$1" und target_dir="$2". Prüfe mit [[ -d "$source_dir" ]], dass die Quelle ein Verzeichnis ist; sonst Fehlermeldung nach >&2 und exit 1.','tmp_dir="$(mktemp -d)" und trap \'rm -rf "$tmp_dir"\' EXIT.','Archiv erst in tmp_dir bauen: tar -czf "$tmp_dir/backup.tar.gz" -C "$source_dir" . und dann atomar verschieben: mv "$tmp_dir/backup.tar.gz" "$target_dir/backup-$(date +%F).tar.gz".','Alle Variablen in Anführungszeichen, kein ls zum Parsen, kein eval.'],
@@ -49,4 +49,125 @@ W.add('linux',[
   hint:'set -e bricht bei Fehlern ab, -u meldet unbekannte Variablen, pipefail erkennt Fehler in Pipelines. trap sorgt dafür, dass der temporäre Ordner immer verschwindet.',
   why:'Skripte laufen oft unbeaufsichtigt. Strikter Modus, geprüfte Argumente, Anführungszeichen und Aufräumen per trap verhindern halb fertige Archive und beschädigte Daten.'}
 ]);
+var tasks_linux=[
+  {id:'linux-x1',modules:['lx-m1'],lesson:'lx-m1-l3',level:'leicht',type:'write',language:'shell',rows:8,
+    title:'Rechte für das Deploy-Verzeichnis richtig setzen',
+    text:'Auf dem Projektserver hat jemand „damit es geht“ alles in /srv/lernjournal auf 777 gesetzt. Jetzt kann jeder Benutzer die .env mit dem Datenbankpasswort lesen und deploy.sh verändern. Schreibe vier Befehle, jeweils einen pro Zeile.',
+    details:['1. Eigentümer deploy und Gruppe www-data für das ganze Verzeichnis: chown -R deploy:www-data /srv/lernjournal','2. .env darf nur der Eigentümer lesen und schreiben (Zahl). 3. deploy.sh: Eigentümer liest, schreibt, führt aus; Gruppe liest und führt aus; andere nichts (Zahl).','4. Das Verzeichnis public: Andere dürfen nichts mehr schreiben. Ändere nur dieses eine Recht, symbolisch mit o-w. Kein sudo, kein 777, kein a+rwx.'],
+    starter:L('chmod -R 777 /srv/lernjournal'),
+    rules:[
+      need('chown -R deploy:www-data /srv/lernjournal',/^chown\s+-R\s+deploy:www-data\s+\/srv\/lernjournal\/?\s*$/m),
+      need('chmod 600 für .env',/^chmod\s+0?600\s+\/srv\/lernjournal\/\.env\s*$/m),
+      need('chmod 750 für deploy.sh',/^chmod\s+0?750\s+\/srv\/lernjournal\/deploy\.sh\s*$/m),
+      need('chmod o-w für public',/^chmod\s+o-w\s+\/srv\/lernjournal\/public\/?\s*$/m),
+      bad(/\bchmod\s+(?:-R\s+)?(?:0?777|0?666|a\+rwx|ugo\+rwx|\+rwx)\b/,'777 (oder 666) erlaubt jedem Benutzer auf dem Server, Dateien zu verändern. Gib nur die Rechte, die gebraucht werden.'),
+      bad(/\bsudo\b/,'Schreib die Befehle ohne sudo. Wer sie mit welchen Rechten ausführt, entscheidet der Betrieb.'),
+      bad(/\bchmod\s+-R\s+0?[0-7]{3}\b/,'Ein rekursives chmod mit Zahl setzt Dateien und Verzeichnisse gleich und macht so auch Textdateien ausführbar.')
+    ],
+    solution:L('chown -R deploy:www-data /srv/lernjournal','chmod 600 /srv/lernjournal/.env','chmod 750 /srv/lernjournal/deploy.sh','chmod o-w /srv/lernjournal/public'),
+    hint:'Jede Ziffer ist eine Summe: r = 4, w = 2, x = 1. Die Reihenfolge ist Eigentümer, Gruppe, andere. 7 = rwx, 5 = r-x, 6 = rw-, 0 = nichts.',
+    why:'Rechte sind die erste Verteidigungslinie auf einem Mehrbenutzersystem. Zahlen setzen den Zustand absolut, die symbolische Form ändert gezielt ein Bit und lässt den Rest stehen. Prüfe manuell: stat -c "%a %U:%G %n" /srv/lernjournal/.env /srv/lernjournal/deploy.sh zeigt 600 und 750 mit deploy:www-data. Als anderer Benutzer meldet cat /srv/lernjournal/.env „Permission denied“.'},
+
+  {id:'linux-x2',modules:['lx-m1'],lesson:'lx-m1-l2',level:'leicht',type:'write',language:'shell',rows:8,
+    title:'Alte Logdateien finden, prüfen und erst dann löschen',
+    text:'Die Platte des Lernservers ist voll. Unterhalb von /var/log/lernjournal liegen tausende *.log-Dateien, manche mit Leerzeichen im Namen. Schreibe drei Befehle, jeweils einen pro Zeile.',
+    details:['1. Zeige alle regulären Dateien mit Endung .log, älter als 14 Tage: find /var/log/lernjournal -type f -name \'*.log\' -mtime +14 -print','2. Packe dieselben Treffer sicher (auch mit Leerzeichen im Namen) mit gzip: dieselbe Suche mit -print0 | xargs -0 gzip','3. Lösche danach alle *.log.gz, die älter als 90 Tage sind, mit -delete. Kein rm -rf, kein ls | xargs.'],
+    starter:L('rm -rf /var/log/lernjournal/*'),
+    rules:[
+      need('Vorschau mit -print',/^find\s+\/var\/log\/lernjournal\s+(?=[^\n]*-type\s+f\b)(?=[^\n]*-name\s+(['"])\*\.log\1)(?=[^\n]*-mtime\s+\+14\b)[^\n]*-print\s*$/m),
+      need('-print0 | xargs -0 gzip',/^find\s+\/var\/log\/lernjournal\s+(?=[^\n]*-name\s+(['"])\*\.log\1)(?=[^\n]*-mtime\s+\+14\b)[^\n]*-print0\s*\|\s*xargs\s+-0\s+gzip\s*$/m),
+      need('alte .log.gz mit -delete',/^find\s+\/var\/log\/lernjournal\s+(?=[^\n]*-name\s+(['"])\*\.log\.gz\1)(?=[^\n]*-mtime\s+\+90\b)[^\n]*-delete\s*$/m),
+      bad(/\brm\s+-\w*[rf]/,'rm -rf löscht alles ohne Rückfrage, auch die heutigen Logs. Wähle die Treffer mit find gezielt aus.'),
+      bad(/\bls\b[^\n]*\|/,'Die Ausgabe von ls zerbricht an Leerzeichen und Zeilenumbrüchen in Namen.'),
+      bad(/-name\s+\*/,'Setze das Muster in Anführungszeichen. Sonst ersetzt die Shell *.log vorher durch Namen im aktuellen Ordner.'),
+      bad(/\|\s*xargs\s+(?!-0)/,'xargs ohne -0 trennt an Leerzeichen. Aus „kurs 1.log“ werden zwei falsche Namen.'),
+      bad(/-delete\b[^\n]*-name\b/,'-delete vor -name löscht alles, was find sieht. Die Filter stehen vor -delete.')
+    ],
+    solution:L('find /var/log/lernjournal -type f -name \'*.log\' -mtime +14 -print','find /var/log/lernjournal -type f -name \'*.log\' -mtime +14 -print0 | xargs -0 gzip','find /var/log/lernjournal -type f -name \'*.log.gz\' -mtime +90 -delete'),
+    hint:'Erst schauen, dann handeln: dieselbe Suche zuerst mit -print. -print0 und xargs -0 trennen Namen mit dem Nullzeichen, das in Dateinamen nicht vorkommen kann.',
+    why:'find wertet seine Ausdrücke von links nach rechts aus. Filter vor der Aktion begrenzen, was gelöscht wird. Mit dem Nullzeichen als Trenner überleben auch Namen mit Leerzeichen. Prüfe manuell: Lege mit touch -d "20 days ago" "/tmp/t/kurs 1.log" eine Testdatei an und lass die Befehle auf /tmp/t laufen. Danach existiert „kurs 1.log.gz“, und keine neue Datei ist verschwunden.'},
+
+  {id:'linux-x3',modules:['lx-m1'],lesson:'lx-m1-l4',level:'mittel',type:'write',language:'shell',rows:8,
+    title:'Fehlgeschlagene Anmeldungen auswerten',
+    text:'Im Auth-Log des Lernservers stehen Zeilen wie „Failed password for invalid user admin from 203.0.113.9 port 51022 ssh2“. Die Admins wollen wissen, welche Adressen es am häufigsten versuchen. Schreibe drei Befehle, jeweils einen pro Zeile.',
+    details:['1. Zähle die Zeilen mit „Failed password“ in auth.log: grep -c \'Failed password\' auth.log','2. Die zehn häufigsten Adressen mit Anzahl: grep \'Failed password\' auth.log | grep -oE \'from [0-9.]+\' | awk \'{print $2}\' | sort | uniq -c | sort -rn | head -n 10','3. Schreibe alle Zeilen mit „Accepted“ in accepted.txt und Fehlermeldungen von grep nach /dev/null: grep \'Accepted\' auth.log > accepted.txt 2>/dev/null','Kein cat vor grep.'],
+    starter:L('cat auth.log | grep Failed | wc -l','cat auth.log | grep Failed | sort | uniq -c'),
+    rules:[
+      need('grep -c für „Failed password“',/^grep\s+-c\s+(['"])Failed password\1\s+auth\.log\s*$/m),
+      need('Adressen mit grep -oE herausschneiden',/\bgrep\s+-(?:oE|Eo)\s+(['"])from \[0-9\.?\]\+\1/),
+      need('sort | uniq -c | sort -rn',/\bsort\s*\|\s*uniq\s+-c\s*\|\s*sort\s+-(?:rn|nr)\b/),
+      need('head -n 10',/\|\s*head\s+-(?:n\s*)?10\s*$/m),
+      need('Umleitung nach accepted.txt mit 2>/dev/null',/^grep\s+(['"])Accepted\1\s+auth\.log\s+(?:>\s*accepted\.txt\s+2>\s*\/dev\/null|2>\s*\/dev\/null\s+>\s*accepted\.txt)\s*$/m),
+      bad(/\bcat\s+[\w.\/-]+\s*\|/,'Unnötiges cat: grep liest die Datei selbst.'),
+      bad(/\buniq\s+-c\s*\|\s*sort\s+-r?n?\s*\|/,'Erst sortieren, dann zählen: uniq fasst nur direkt aufeinanderfolgende gleiche Zeilen zusammen.',/\bsort\s*\|\s*uniq\s+-c\s*\|\s*sort\s+-(?:rn|nr)\b/),
+      bad(/\bsort\s+-r\s*\|/,'sort -r ohne -n sortiert Zahlen als Text: 9 käme vor 10.'),
+      bad(/\|\s*wc\s+-l\b/,'grep -c zählt selbst. Ein zusätzliches wc -l ist überflüssig.')
+    ],
+    solution:L('grep -c \'Failed password\' auth.log','grep \'Failed password\' auth.log | grep -oE \'from [0-9.]+\' | awk \'{print $2}\' | sort | uniq -c | sort -rn | head -n 10','grep \'Accepted\' auth.log > accepted.txt 2>/dev/null'),
+    hint:'Jedes Werkzeug macht einen Schritt: grep filtert, grep -o schneidet aus, awk wählt die Spalte, sort | uniq -c zählt, sort -rn ordnet nach Anzahl.',
+    why:'Pipelines aus kleinen Werkzeugen ersetzen viele Skripte. Die Reihenfolge entscheidet: uniq zählt nur benachbarte Zeilen, sort -n vergleicht Zahlen als Zahlen. Prüfe manuell: Lege eine auth.log mit vier Fehlversuchen von zwei Adressen an. Die Pipeline zeigt die Adresse mit drei Versuchen oben, und grep -c liefert 4.'},
+
+  {id:'linux-x4',modules:['lx-m2'],lesson:'lx-m2-l1',level:'leicht',type:'write',language:'shell',rows:20,
+    title:'Ein Prüfskript, das bei Fehlern wirklich stoppt',
+    text:'check-disk.sh soll melden, wenn ein Laufwerk zu voll ist. Bisher läuft es nach jedem Fehler weiter, eine falsch geschriebene Variable ergibt still einen leeren Text, und ohne Argument prüft es irgendetwas. Schreibe das Skript neu.',
+    details:['Erste Zeile #!/usr/bin/env bash, danach set -euo pipefail.','Ohne genau ein Argument: echo "Aufruf: $0 MOUNTPOINT" >&2 und exit 64. mount_point="$1", limit="${LIMIT:-90}".','usage="$(df --output=pcent "$mount_point" | tail -n 1 | tr -dc \'0-9\')". Ist usage -ge limit (mit [[ … ]] vergleichen), schreib eine Warnung nach >&2 und exit 1, sonst exit 0. Alle Variablen in Anführungszeichen.'],
+    starter:L('#!/bin/bash','usage=$(df $1 | tail -1 | awk \'{print $5}\' | tr -d %)','if [ $usage -gt $LIMT ]; then','  echo "Voll"','fi'),
+    rules:[
+      need('Shebang als erste Zeile',/^#!\/usr\/bin\/env bash\s*\n/),
+      need('set -euo pipefail',/^set\s+-euo\s+pipefail\s*$/m),
+      need('Argumentzahl prüfen',/\bif\s+\[\[\s*(?:\$#\s+-ne\s+1|"\$#"\s+-ne\s+1)\s*\]\]\s*;\s*then/),
+      need('Aufrufhinweis nach stderr mit exit 64',/echo\s+"Aufruf:\s*\$0\s+MOUNTPOINT"\s*>&2\s*\n\s*exit\s+64\b/),
+      need('Standardwert für LIMIT',/\blimit="\$\{LIMIT:-90\}"/),
+      need('df --output=pcent "$mount_point"',/\bdf\s+--output=pcent\s+"\$mount_point"/),
+      need('Vergleich mit -ge',/\[\[\s*"?\$usage"?\s+-ge\s+"?\$limit"?\s*\]\]/),
+      need('Warnung nach stderr und exit 1',/>&2\s*\n\s*exit\s+1\b/),
+      bad(/(?<![\w"'\\$])\$(?:mount_point|usage|limit|1)\b(?!["'])(?![^\n\[]*\]\])/,'Setze Variablen in Anführungszeichen ("$var"), sonst zerfallen Pfade mit Leerzeichen.'),
+      bad(/\$\{?LIMT\b/,'LIMT ist ein Tippfehler. Mit set -u fällt so etwas sofort auf.'),
+      bad(/\bset\s+-e\s*$/m,'set -e allein übersieht Fehler in Pipelines und leere Variablen. Ergänze -u und -o pipefail.'),
+      bad(/\beval\b/,'eval führt Text als Code aus. Hier ist es nicht nötig.')
+    ],
+    solution:L('#!/usr/bin/env bash','set -euo pipefail','','if [[ $# -ne 1 ]]; then','  echo "Aufruf: $0 MOUNTPOINT" >&2','  exit 64','fi','','mount_point="$1"','limit="${LIMIT:-90}"','usage="$(df --output=pcent "$mount_point" | tail -n 1 | tr -dc \'0-9\')"','','if [[ "$usage" -ge "$limit" ]]; then','  echo "Warnung: ${mount_point} ist zu ${usage} % belegt" >&2','  exit 1','fi','exit 0'),
+    hint:'-e bricht bei Fehlern ab, -u bei unbekannten Variablen, pipefail meldet Fehler aus der Mitte einer Pipeline. ${LIMIT:-90} liefert 90, wenn LIMIT fehlt oder leer ist.',
+    why:'Ein Prüfskript, das bei kaputten Eingaben „alles gut“ meldet, ist schlimmer als keins. Exit-Codes machen das Ergebnis für cron, systemd und Monitoring lesbar. Prüfe manuell: ./check-disk.sh; echo $? zeigt 64. LIMIT=1 ./check-disk.sh /; echo $? zeigt 1, ./check-disk.sh /gibtsnicht bricht mit der Fehlermeldung von df ab. shellcheck check-disk.sh meldet nichts.'},
+
+  {id:'linux-x5',modules:['lx-m2'],lesson:'lx-m2-l2',level:'mittel',type:'write',language:'shell',rows:10,
+    title:'Abgestürzten Dienst mit systemctl und journalctl untersuchen',
+    text:'Seit dem Update um 9 Uhr antwortet die Lernjournal-API nicht mehr. Der Dienst heißt lernjournal.service. Schreibe fünf Befehle in der Reihenfolge, in der du sie bei der Fehlersuche brauchst, jeweils einen pro Zeile.',
+    details:['1. Zustand ohne Pager: systemctl status lernjournal.service --no-pager','2. Nur die Fehlermeldungen dieses Dienstes seit heute 09:00: journalctl -u lernjournal.service --since "09:00" -p err --no-pager','3. Nach dem Fix: Unit-Datei geändert, also systemctl daemon-reload','4. Den Dienst neu starten: systemctl restart lernjournal.service','5. Die Logs live mitlesen: journalctl -u lernjournal.service -f. Kein kill -9, kein Löschen von Logs.'],
+    starter:L('ps aux | grep lernjournal','kill -9 4711'),
+    rules:[
+      need('systemctl status … --no-pager',/^systemctl\s+status\s+lernjournal(?:\.service)?\s+--no-pager\s*$/m),
+      need('journalctl -u mit --since und -p err',/^journalctl\s+(?=[^\n]*-u\s+lernjournal(?:\.service)?\b)(?=[^\n]*--since\s+(['"])(?:today\s+)?09:00(?::00)?\1)(?=[^\n]*-p\s+err\b)[^\n]*$/m),
+      need('systemctl daemon-reload',/^systemctl\s+daemon-reload\s*$/m),
+      need('systemctl restart',/^systemctl\s+restart\s+lernjournal(?:\.service)?\s*$/m),
+      need('journalctl -u … -f',/^journalctl\s+(?=[^\n]*-u\s+lernjournal(?:\.service)?\b)[^\n]*\s-f\s*$/m),
+      need('daemon-reload vor restart',/^systemctl\s+daemon-reload\s*$[\s\S]*^systemctl\s+restart\b/m),
+      bad(/\bkill\s+-(?:9|KILL|SIGKILL)\b|\bpkill\b|\bkillall\b/,'kill -9 lässt dem Dienst keine Zeit zum Aufräumen, und systemd startet ihn womöglich gleich wieder. Steuere ihn über systemctl.'),
+      bad(/\brm\b[^\n]*\/var\/log|--vacuum/,'Logs zu löschen vernichtet genau die Spuren, die du für die Fehlersuche brauchst.'),
+      bad(/\bps\s+aux\s*\|\s*grep\b/,'systemctl status zeigt Zustand, Haupt-PID und die letzten Logzeilen direkt.')
+    ],
+    solution:L('systemctl status lernjournal.service --no-pager','journalctl -u lernjournal.service --since "09:00" -p err --no-pager','systemctl daemon-reload','systemctl restart lernjournal.service','journalctl -u lernjournal.service -f'),
+    hint:'systemctl steuert Dienste, journalctl liest deren Logs. -u filtert nach Unit, -p err nach Priorität, --since nach Zeit. daemon-reload liest geänderte Unit-Dateien neu ein.',
+    why:'Wer erst schaut und dann handelt, findet die Ursache statt sie zu überdecken. Ohne daemon-reload startet systemd die alte Unit-Fassung neu. Prüfe manuell: Auf einer Test-VM mit einer Unit, deren ExecStart auf ein fehlendes Programm zeigt, zeigt systemctl status „failed“, und journalctl -p err nennt die Ursache. Nach dem Fix und daemon-reload steht dort „active (running)“.'},
+
+  {id:'linux-x6',modules:['lx-m2'],lesson:'lx-m2-l3',level:'mittel',type:'write',language:'shell',rows:8,
+    title:'Wer lauscht auf Port 8080? Prüfen mit ss und curl',
+    text:'Nach dem Deployment meldet der Browser „Verbindung verweigert“, obwohl die API laut Log gestartet ist. Prüfe Schritt für Schritt, ob und wo sie lauscht und was sie antwortet. Schreibe drei Befehle, jeweils einen pro Zeile.',
+    details:['1. Alle lauschenden TCP-Sockets numerisch mit Prozess: ss -ltnp','2. Nur Port 8080 mit dem Filter von ss (nicht mit grep): ss -ltn \'sport = :8080\'','3. Nur den Statuscode der Health-Route abfragen, mit Fehler-Exit-Code bei 4xx/5xx und höchstens 5 Sekunden Wartezeit: curl -fsS -o /dev/null -w \'%{http_code}\\n\' --max-time 5 http://127.0.0.1:8080/health','Kein netstat (veraltet), kein curl -k.'],
+    starter:L('netstat -an | grep 8080','curl http://localhost:8080/health'),
+    rules:[
+      need('ss -ltnp',/^ss\s+-(?=[a-z]*l)(?=[a-z]*t)(?=[a-z]*n)(?=[a-z]*p)[a-z]{4}\s*$/m),
+      need('ss mit Filter sport = :8080',/^ss\s+-[a-z]*\s+(['"])\s*sport\s*=\s*:8080\s*\1\s*$/m),
+      need('curl mit -f, -o /dev/null und -w http_code',/^curl(?=[^\n]*\s-[a-zA-Z]*f)(?=[^\n]*-o\s+\/dev\/null)(?=[^\n]*-w\s+(['"])%\{http_code\}(?:\\n)?\1)[^\n]*http:\/\/(?:127\.0\.0\.1|localhost):8080\/health\s*$/m),
+      need('--max-time 5',/--max-time\s+5\b|\s-m\s+5\b/),
+      bad(/\bnetstat\b/,'netstat stammt aus den veralteten net-tools. ss ist der Nachfolger und auf aktuellen Systemen vorhanden.'),
+      bad(/\bss\b[^\n]*\|\s*grep\b/,'ss kann selbst filtern. Ein grep auf 8080 trifft auch Port 18080 oder fremde Adressen.'),
+      bad(/\bcurl\b[^\n]*(?:\s-k\b|--insecure)/,'-k schaltet die Zertifikatsprüfung ab. Für eine Fehlersuche über HTTP ist es überflüssig und gefährlich als Gewohnheit.')
+    ],
+    solution:L('ss -ltnp','ss -ltn \'sport = :8080\'','curl -fsS -o /dev/null -w \'%{http_code}\\n\' --max-time 5 http://127.0.0.1:8080/health'),
+    hint:'-l zeigt lauschende Sockets, -t TCP, -n Zahlen statt Namen, -p den Prozess. Steht dort 127.0.0.1:8080, erreicht man den Dienst nur vom Server selbst.',
+    why:'ss zeigt, an welche Adresse ein Dienst gebunden ist. Das ist die häufigste Ursache für „Verbindung verweigert“ von außen. curl -f liefert bei 4xx/5xx Exit-Code 22, ohne Server Code 7, sodass Skripte darauf reagieren können. Prüfe manuell: Starte python3 -m http.server 8080 --bind 127.0.0.1. ss -ltn \'sport = :8080\' zeigt 127.0.0.1:8080, und curl auf /health liefert 404 mit Exit-Code 22.'}
+];
+W.add('linux',tasks_linux);
+W.order('linux');
 })();

@@ -2,7 +2,7 @@
 (function(){
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
 W.add('node',[
-{id:'node-w1',modules:['node-m1'],level:'schwer',type:'write',language:'javascript',rows:30,
+{id:'node-w1',modules:['node-m1'],lesson:'node-m1-l4',level:'schwer',type:'write',language:'javascript',rows:30,
   title:'Konfiguration asynchron laden',
   text:'Schreibe das ES-Modul config.js, das eine JSON-Konfiguration asynchron lädt, prüft und Standardwerte nutzt, wenn die Datei fehlt.',
   details:['import { readFile } from "node:fs/promises"; (mit node:-Präfix, ESM-Syntax).','export const defaults = Object.freeze({ port: 3000, logLevel: "info" });','export async function loadConfig(path): liest die Datei mit readFile(path, "utf8") und await, parst mit JSON.parse.','Existiert die Datei nicht (error.code === "ENOENT"), gib { ...defaults } zurück. Jeden anderen Fehler wirfst du weiter (throw error) – auch ein kaputtes JSON.','Ist port keine ganze Zahl zwischen 1 und 65535, wirf new RangeError("Ungültiger Port: " + port). Ergebnis: { ...defaults, ...parsed }.','Kein require, keine Callback-Funktion, kein readFileSync, kein leerer catch.'],
@@ -26,7 +26,7 @@ W.add('node',[
   solution:L('import { readFile } from "node:fs/promises";','','export const defaults = Object.freeze({ port: 3000, logLevel: "info" });','','export async function loadConfig(path) {','  let parsed;','  try {','    parsed = JSON.parse(await readFile(path, "utf8"));','  } catch (error) {','    if (error.code === "ENOENT") {','      return { ...defaults };','    }','    throw error;','  }','  const config = { ...defaults, ...parsed };','  if (!Number.isInteger(config.port) || config.port < 1 || config.port > 65535) {','    throw new RangeError("Ungültiger Port: " + config.port);','  }','  return config;','}'),
   hint:'ENOENT heißt „Datei nicht vorhanden“ – das ist ein erwarteter Fall. Alles andere (Rechte, kaputtes JSON) ist ein echter Fehler und soll sichtbar bleiben.',
   why:'Asynchrone I/O hält den Event Loop frei. Wer nur den erwarteten Fehler abfängt und alle anderen weiterreicht, versteckt keine Defekte hinter Standardwerten.'},
-{id:'node-w2',modules:['node-m2'],level:'schwer',type:'write',language:'javascript',rows:40,
+{id:'node-w2',modules:['node-m2'],lesson:'node-m2-l4',level:'schwer',type:'write',language:'javascript',rows:40,
   title:'HTTP-Server mit Grenzen und sauberem Beenden',
   text:'Schreibe server.js: einen kleinen HTTP-Server ohne Framework, der Anfragen begrenzt und beim Beenden sauber herunterfährt.',
   details:['import { createServer } from "node:http"; const port = Number(process.env.PORT ?? 3000);','Antworten über eine Hilfsfunktion send(res, status, body) mit Content-Type "application/json; charset=utf-8" und JSON.stringify.','GET /health → 200 { status: "ok" }. POST /echo → liest den Body, bricht bei mehr als 1_048_576 Bytes mit 413 ab, parst JSON (ungültig → 400 { error: "Ungültiges JSON" }) und antwortet 200 mit dem Objekt. Alles andere → 404 { error: "Nicht gefunden" }.','Der Body wird mit for await (const chunk of req) gesammelt; die Größe wird beim Sammeln geprüft.','server.listen(port). Bei SIGTERM: server.close(() => process.exit(0)) und ein Notfall-Timer mit setTimeout(() => process.exit(1), 10_000).unref().','Keine Stacktraces an den Client, keine Wildcard-CORS-Header.'],
@@ -55,4 +55,147 @@ W.add('node',[
   hint:'Ein Server muss mit bösartigen und kaputten Anfragen rechnen: Größe begrenzen, JSON absichern, nichts Internes ausgeben, geordnet beenden.',
   why:'Ohne Größenlimit kann eine einzige Anfrage den Speicher füllen. Ein geordnetes Herunterfahren (SIGTERM) lässt laufende Anfragen fertig werden, was in Containern und bei Deployments zählt.'}
 ]);
+var tasks_node=[
+  {id:'node-x1',modules:['node-m1'],lesson:'node-m1-l1',level:'leicht',type:'write',language:'javascript',rows:24,
+    title:'Lernzeit-Kommandozeile mit parseArgs und Exit-Codes',
+    text:'Das Skript cli.mjs trägt Lernzeit ein: node cli.mjs --minutes 30 --topic SQL. Bisher liest es process.argv[3], meldet Fehler auf stdout und bricht mit process.exit(1) ab. Ein Tippfehler wie --minuts fällt niemandem auf. Schreibe das Skript neu.',
+    details:['import { parseArgs } from "node:util"; Optionen minutes und topic sind beide { type: "string" }, topic hat den default "Allgemein". Setze strict: true, damit unbekannte Optionen einen Fehler werfen.','Wirft parseArgs, schreibe einen Aufrufhinweis mit console.error und setze process.exitCode = 64. Ist minutes keine ganze Zahl ab 1 (Number.isInteger), schreibe eine Meldung mit console.error und setze process.exitCode = 2.','Im Erfolgsfall gibt console.log das Thema und die Minuten aus. Kein process.exit(), kein require, kein process.argv[…].'],
+    starter:L('const minutes = Number(process.argv[3]);','if (isNaN(minutes)) {','  console.log("Fehler");','  process.exit(1);','}','console.log("Gelernt: " + minutes);'),
+    rules:[
+      need('parseArgs aus node:util',/\bimport\s*\{\s*parseArgs\s*\}\s*from\s*["']node:util["']/),
+      need('Option minutes vom Typ string',/\bminutes\s*:\s*\{\s*type\s*:\s*["']string["']/),
+      need('strict: true',/\bstrict\s*:\s*true\b/),
+      need('Number.isInteger für die Minuten',/\bNumber\s*\.\s*isInteger\s*\(/),
+      need('Fehlermeldungen mit console.error (zweimal)',/\bconsole\s*\.\s*error\s*\(/,null,2),
+      need('process.exitCode = 64 bei falscher Verwendung',/\bprocess\s*\.\s*exitCode\s*=\s*64\b/),
+      need('process.exitCode = 2 bei ungültigem Wert',/\bprocess\s*\.\s*exitCode\s*=\s*2\b/),
+      bad(/\bprocess\s*\.\s*exit\s*\(/,'process.exit() beendet sofort, auch wenn noch Ausgaben unterwegs sind. Setze process.exitCode.'),
+      bad(/\bprocess\s*\.\s*argv\s*\[/,'Argumente per Index lesen bricht, sobald jemand die Reihenfolge ändert. parseArgs übernimmt das.'),
+      bad(/\bisNaN\s*\(/,'isNaN lässt 2.5 und -3 durch. Number.isInteger mit Untergrenze prüft, was gemeint ist.'),
+      bad(/\brequire\s*\(/,'Das Skript ist ein ES-Modul (.mjs). Nutze import.')
+    ],
+    solution:L('import { parseArgs } from "node:util";','','let values;','try {','  ({ values } = parseArgs({','    options: {','      minutes: { type: "string" },','      topic: { type: "string", default: "Allgemein" }','    },','    strict: true','  }));','} catch {','  console.error("Aufruf: node cli.mjs --minutes <Zahl> [--topic <Thema>]");','  process.exitCode = 64;','}','','if (values) {','  const minutes = Number(values.minutes);','  if (!Number.isInteger(minutes) || minutes < 1) {','    console.error("Ungültige Minuten: " + values.minutes);','    process.exitCode = 2;','  } else {','    console.log(`${values.topic}: ${minutes} Minuten`);','  }','}'),
+    hint:'parseArgs liest standardmäßig process.argv ab dem dritten Eintrag. Mit strict: true wirft es bei --minuts. Fang diesen Fehler ab und setze den Exit-Code, statt den Prozess hart zu beenden.',
+    why:'Fehler gehören nach stderr, damit sie nicht in umgeleiteten Ausgaben landen. Ein dokumentierter Exit-Code sagt Skripten und CI, was schiefging. process.exitCode lässt Node.js die Ausgaben noch fertig schreiben. Prüfe manuell: node cli.mjs --minuts 5; echo $? zeigt 64, node cli.mjs --minutes 2.5; echo $? zeigt 2, und node cli.mjs --minutes 30 > out.txt schreibt nur die Erfolgszeile in die Datei.'},
+
+  {id:'node-x2',modules:['node-m1'],lesson:'node-m1-l2',level:'leicht',type:'write',language:'json',rows:20,
+    title:'package.json mit exports und imports abschotten',
+    text:'Das interne Paket @lernjournal/stats wird von drei Teams genutzt. Eines importiert direkt @lernjournal/stats/src/internal/round.js. Seit der letzten Umbenennung ist dessen Build kaputt. Lege in der package.json fest, was öffentlich ist.',
+    details:['Setze "type": "module". Unter "exports" ist nur der Einstieg "." mit dem Ziel "./src/index.js" öffentlich.','Interne Dateien erreicht das Paket selbst über "imports": "#internal/*" zeigt auf "./src/internal/*.js".','Lege mit "engines" fest, dass das Paket Node.js ">=22" braucht.'],
+    starter:L('{','  "name": "@lernjournal/stats",','  "version": "1.0.0",','  "main": "src/index.js",','  "files": ["src"]','}'),
+    rules:[
+      need('"type": "module"',/"type"\s*:\s*"module"/,/"version"/),
+      need('exports mit "." → "./src/index.js"',/"exports"\s*:\s*(?:"\.\/src\/index\.js"|\{\s*"\."\s*:\s*"\.\/src\/index\.js"\s*\})/,/"main"/),
+      need('imports "#internal/*" → "./src/internal/*.js"',/"imports"\s*:\s*\{\s*"#internal\/\*"\s*:\s*"\.\/src\/internal\/\*\.js"\s*\}/),
+      need('engines mit "node": ">=22"',/"engines"\s*:\s*\{\s*"node"\s*:\s*">=\s*22(?:\.\d+){0,2}"\s*\}/),
+      bad(/"type"\s*:\s*"commonjs"/,'Mit "commonjs" gelten .js-Dateien als CommonJS. Das Paket nutzt import und export.'),
+      bad(/"exports"\s*:\s*\{[^}]*"\.\/(?:src\/)?\*"/,'Ein Stern unter exports macht wieder jede Datei öffentlich. Gib nur den Einstieg frei.'),
+      bad(/"(?:exports|imports)"\s*:\s*\{[^}]*:\s*"(?!\.\/)/,'Ziele in exports und imports beginnen mit ./ und zeigen in das Paket.'),
+      bad(/"imports"\s*:\s*\{\s*"(?!#)/,'Schlüssel unter imports beginnen mit #.')
+    ],
+    solution:L('{','  "name": "@lernjournal/stats",','  "version": "1.0.0",','  "type": "module",','  "exports": {','    ".": "./src/index.js"','  },','  "imports": {','    "#internal/*": "./src/internal/*.js"','  },','  "engines": {','    "node": ">=22"','  },','  "files": ["src"]','}'),
+    hint:'exports ist eine Liste der erlaubten Eingänge. Was dort fehlt, lehnt Node.js mit ERR_PACKAGE_PATH_NOT_EXPORTED ab. imports gilt nur innerhalb des Pakets.',
+    why:'Mit exports wird die öffentliche Schnittstelle Teil des Vertrags. Interne Dateien lassen sich dann umbenennen, ohne fremde Builds zu brechen. Prüfe manuell: Lege in einem zweiten Projekt eine Datei mit import "@lernjournal/stats/src/internal/round.js" an. node meldet ERR_PACKAGE_PATH_NOT_EXPORTED, import "@lernjournal/stats" funktioniert.'},
+
+  {id:'node-x3',modules:['node-m1'],lesson:'node-m1-l3',level:'mittel',type:'write',language:'javascript',rows:26,
+    title:'Wechselkurs abrufen mit Zeitlimit und Backoff',
+    text:'Die Ausgaben-App holt Wechselkurse von einem fremden Dienst. Manchmal hängt die Antwort minutenlang, manchmal kommt kurz ein 503. Schreibe fetchJson(url, options) so, dass ein Aufruf begrenzt wartet und Serverfehler mit wachsender Pause wiederholt.',
+    details:['import { setTimeout as sleep } from "node:timers/promises"; export async function fetchJson(url, { timeoutMs = 5000, retries = 2 } = {}).','Schleife for (let attempt = 0; attempt <= retries; attempt++). Jeder Versuch ruft fetch(url, { signal: AbortSignal.timeout(timeoutMs) }). Vor jedem weiteren Versuch wartet await sleep(200 * 2 ** (attempt - 1)), also 200, 400, 800 ms.','Ist response.ok, gib await response.json() zurück. Ein Status unter 500 (etwa 404) wird nicht wiederholt. Nach dem letzten Versuch wirfst du den zuletzt gemerkten Fehler. Kein leerer catch, keine Endlosschleife.'],
+    starter:L('export async function fetchJson(url) {','  while (true) {','    try {','      const response = await fetch(url);','      return await response.json();','    } catch {}','  }','}'),
+    rules:[
+      need('setTimeout als sleep aus node:timers/promises',/\bimport\s*\{\s*setTimeout\s+as\s+sleep\s*\}\s*from\s*["']node:timers\/promises["']/),
+      need('export async function fetchJson(url, …)',/\bexport\s+async\s+function\s+fetchJson\s*\(\s*url\s*,/),
+      need('begrenzte Schleife bis retries',/\bfor\s*\(\s*let\s+(\w+)\s*=\s*0\s*;\s*\1\s*<=\s*retries\s*;/),
+      need('signal: AbortSignal.timeout(timeoutMs)',/\bsignal\s*:\s*AbortSignal\s*\.\s*timeout\s*\(\s*timeoutMs\s*\)/),
+      need('response.ok prüfen',/\bresponse\s*\.\s*ok\b/),
+      need('4xx nicht wiederholen (status < 500)',/\.\s*status\s*<\s*500\b/),
+      need('wachsende Pause 200 * 2 ** …',/\bawait\s+sleep\s*\(\s*200\s*\*\s*(?:2\s*\*\*|Math\s*\.\s*pow\s*\(\s*2\s*,)/),
+      need('letzten Fehler werfen',/\bthrow\s+\w+\s*;/),
+      bad(/\bwhile\s*\(\s*true\s*\)|\bfor\s*\(\s*;\s*;\s*\)/,'Eine Wiederholung ohne Obergrenze hält einen ausgefallenen Dienst dauerhaft unter Last.'),
+      bad(/\bcatch\s*(?:\(\s*\w*\s*\))?\s*\{\s*\}/,'Ein leerer catch verschluckt Zeitüberschreitung und Netzfehler.'),
+      bad(/\bnew\s+Promise\s*\([^]*?\bsetTimeout\s*\(/,'Du musst setTimeout nicht selbst in ein Promise packen. node:timers/promises liefert es fertig.'),
+      bad(/\brequire\s*\(/,'Nutze ES-Module (import/export).')
+    ],
+    solution:L('import { setTimeout as sleep } from "node:timers/promises";','','export async function fetchJson(url, { timeoutMs = 5000, retries = 2 } = {}) {','  let lastError;','  for (let attempt = 0; attempt <= retries; attempt++) {','    if (attempt > 0) await sleep(200 * 2 ** (attempt - 1));','    try {','      const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });','      if (response.ok) return await response.json();','      lastError = new Error(`HTTP ${response.status}`);','      if (response.status < 500) break;','    } catch (error) {','      lastError = error;','    }','  }','  throw lastError;','}'),
+    hint:'Ohne signal wartet fetch so lange, wie die Gegenseite die Verbindung offen hält. Ein 404 wird beim zweiten Versuch nicht besser, ein 503 vielleicht schon.',
+    why:'Zeitlimit, begrenzte Wiederholung und wachsende Pause schützen beide Seiten: Deine App hängt nicht, und ein angeschlagener Dienst wird nicht überrannt. Ein Fehler nach dem letzten Versuch bleibt sichtbar. Prüfe manuell: Starte einen lokalen Server, der erst nach 10 Sekunden antwortet, und rufe fetchJson(url, { timeoutMs: 1000, retries: 1 }) auf. Nach gut 2,2 Sekunden kommt ein TimeoutError. Ein Server mit 404 löst genau eine Anfrage aus.'},
+
+  {id:'node-x4',modules:['node-m2'],lesson:'node-m2-l1',level:'mittel',type:'run',language:'javascript',functionName:'statusFor',
+    title:'Der Pförtner des Notiz-Servers',
+    text:'Der Notiz-Server antwortet auf ein DELETE mit 404 und auf eine 5-MB-Anfrage mit 400, weil er jeden Fehler gleich behandelt. Implementiere statusFor(request, routes). Die Funktion prüft in fester Reihenfolge und liefert den Statuscode, bevor der Body gelesen wird.',
+    details:['request hat method, path, contentType (kann fehlen) und bodyBytes. routes ist ein Objekt wie { "/notes": ["GET", "POST"] }. Unbekannter Pfad → { status: 404 }. Prüfe mit Object.hasOwn, damit Pfade wie "__proto__" nicht als Route gelten.','Methode nicht erlaubt → { status: 405, allow: "GET, POST" } (erlaubte Methoden mit Komma und Leerzeichen).','Nur bei POST und PUT: Der Medientyp vor einem ; muss ohne Rücksicht auf Groß/Klein "application/json" sein, sonst 415. Mehr als 1_048_576 Bytes → 413. Alles andere → { status: 200 }.'],
+    starter:L('function statusFor(request, routes) {','  return { status: 200 };','}'),
+    cases:[
+      {name:'GET /health',args:[{method:'GET',path:'/health',bodyBytes:0},{'/health':['GET'],'/notes':['GET','POST']}],expected:{status:200}},
+      {name:'unbekannter Pfad',args:[{method:'GET',path:'/missing',bodyBytes:0},{'/notes':['GET','POST']}],expected:{status:404}},
+      {name:'__proto__ ist keine Route',args:[{method:'GET',path:'__proto__',bodyBytes:0},{'/notes':['GET','POST']}],expected:{status:404}},
+      {name:'DELETE nicht erlaubt',args:[{method:'DELETE',path:'/notes',bodyBytes:0},{'/notes':['GET','POST']}],expected:{status:405,allow:'GET, POST'}},
+      {name:'POST mit text/plain',args:[{method:'POST',path:'/notes',contentType:'text/plain',bodyBytes:10},{'/notes':['GET','POST']}],expected:{status:415}},
+      {name:'POST ohne Content-Type',args:[{method:'POST',path:'/notes',bodyBytes:10},{'/notes':['GET','POST']}],expected:{status:415}},
+      {name:'JSON mit charset',args:[{method:'POST',path:'/notes',contentType:'application/json; charset=utf-8',bodyBytes:120},{'/notes':['GET','POST']}],expected:{status:200}},
+      {name:'Großschreibung und zu groß',args:[{method:'POST',path:'/notes',contentType:'Application/JSON',bodyBytes:1048577},{'/notes':['GET','POST']}],expected:{status:413}},
+      {name:'genau an der Grenze',args:[{method:'POST',path:'/notes',contentType:'application/json',bodyBytes:1048576},{'/notes':['GET','POST']}],expected:{status:200}},
+      {name:'GET braucht keinen Content-Type',args:[{method:'GET',path:'/notes',bodyBytes:0},{'/notes':['GET','POST']}],expected:{status:200}}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/[^=!<>]==[^=]/,'Verwende === statt ==, damit keine stille Typumwandlung passiert.'),
+      bad(/\bin\s+routes\b/,'in findet auch geerbte Schlüssel wie "constructor". Nutze Object.hasOwn(routes, path).'),
+      bad(/\breturn\s*\{\s*status\s*:\s*400\s*\}/,'400 heißt „kaputte Anfrage“. Hier gibt es für jeden Fall einen genaueren Code.')
+    ],
+    solution:L('const MAX_BODY = 1_048_576;','','function statusFor(request, routes) {','  if (!Object.hasOwn(routes, request.path)) return { status: 404 };','  const allowed = routes[request.path];','  if (!allowed.includes(request.method)) return { status: 405, allow: allowed.join(", ") };','  if (request.method === "POST" || request.method === "PUT") {','    const type = (request.contentType ?? "").split(";")[0].trim().toLowerCase();','    if (type !== "application/json") return { status: 415 };','    if (request.bodyBytes > MAX_BODY) return { status: 413 };','  }','  return { status: 200 };','}'),
+    hint:'Arbeite wie ein Pförtner von außen nach innen: Gibt es die Tür (404)? Darf man so hinein (405)? Passt das Format (415)? Ist es zu groß (413)?',
+    why:'Genaue Statuscodes sagen dem Aufrufer, was er ändern muss. Der Allow-Header bei 405 ist laut HTTP-Standard Pflicht. Wer die Größe vor dem Lesen prüft, schützt den Speicher. Prüfe manuell: Baue statusFor in einen node:http-Server ein und schicke curl -i -X DELETE http://localhost:3000/notes. Die Antwort zeigt 405 und den Header Allow: GET, POST.'},
+
+  {id:'node-x5',modules:['node-m2'],lesson:'node-m2-l2',level:'leicht',type:'run',language:'javascript',functionName:'loadConfig',
+    title:'Konfiguration aus Umgebungsvariablen prüfen',
+    text:'Auf dem Server startete der Dienst mit PORT=3000abc, lauschte auf Port 3000 und schrieb in eine Entwicklungsdatenbank, weil DATABASE_FILE fehlte. Implementiere loadConfig(env). Sie bekommt ein Objekt wie process.env und bricht bei falschen Werten mit einer klaren Meldung ab.',
+    details:['NODE_ENV ist "development" (Standard), "test" oder "production". Jeder andere Wert wirft einen Error mit „NODE_ENV“ in der Meldung.','PORT ist standardmäßig "3000". Er muss nur aus Ziffern bestehen und zwischen 1 und 65535 liegen, sonst wirf einen Error mit „PORT“. Ein leerer Text ist ungültig.','DATABASE_FILE ist in production Pflicht (Error mit „DATABASE_FILE“), sonst Standard "data/dev.sqlite". Gib Object.freeze({ port, nodeEnv, databaseFile }) zurück, port als Zahl.'],
+    starter:L('function loadConfig(env) {','  return {','    port: parseInt(env.PORT) || 3000,','    nodeEnv: env.NODE_ENV || "development",','    databaseFile: env.DATABASE_FILE || "data/dev.sqlite"','  };','}'),
+    cases:[
+      {name:'leere Umgebung',args:[{}],expected:{port:3000,nodeEnv:'development',databaseFile:'data/dev.sqlite'}},
+      {name:'PORT 8080',args:[{PORT:'8080'}],expected:{port:8080,nodeEnv:'development',databaseFile:'data/dev.sqlite'}},
+      {name:'production mit Datenbank',args:[{NODE_ENV:'production',PORT:'80',DATABASE_FILE:'/srv/notes.sqlite'}],expected:{port:80,nodeEnv:'production',databaseFile:'/srv/notes.sqlite'}},
+      {name:'PORT 3000abc',args:[{PORT:'3000abc'}],throws:true,throwsMatch:'PORT'},
+      {name:'PORT leer',args:[{PORT:''}],throws:true,throwsMatch:'PORT'},
+      {name:'PORT 0',args:[{PORT:'0'}],throws:true,throwsMatch:'PORT'},
+      {name:'PORT 65536',args:[{PORT:'65536'}],throws:true,throwsMatch:'PORT'},
+      {name:'PORT 65535',args:[{PORT:'65535'}],expected:{port:65535,nodeEnv:'development',databaseFile:'data/dev.sqlite'}},
+      {name:'NODE_ENV prod',args:[{NODE_ENV:'prod'}],throws:true,throwsMatch:'NODE_ENV'},
+      {name:'production ohne Datenbank',args:[{NODE_ENV:'production'}],throws:true,throwsMatch:'DATABASE_FILE'}
+    ],
+    rules:[
+      bad(/\bvar\b/,'var ist veraltet – nutze const oder let.'),
+      bad(/[^=!<>]==[^=]/,'Verwende === statt ==, damit keine stille Typumwandlung passiert.'),
+      bad(/\bparseInt\s*\(/,'parseInt("3000abc") liefert 3000 und versteckt den Tippfehler. Prüfe den ganzen Text.'),
+      bad(/\benv\s*\.\s*PORT\s*\|\|/,'|| ersetzt auch einen leeren Text still durch den Standard. Nutze ?? und prüfe den Wert.')
+    ],
+    solution:L('const ENVIRONMENTS = ["development", "test", "production"];','','function loadConfig(env) {','  const nodeEnv = env.NODE_ENV ?? "development";','  if (!ENVIRONMENTS.includes(nodeEnv)) throw new Error("NODE_ENV ungültig: " + nodeEnv);','  const rawPort = env.PORT ?? "3000";','  const port = Number(rawPort);','  if (!/^\\d+$/.test(rawPort) || port < 1 || port > 65535) throw new Error("PORT ungültig: " + rawPort);','  const databaseFile = env.DATABASE_FILE ?? (nodeEnv === "production" ? "" : "data/dev.sqlite");','  if (!databaseFile) throw new Error("DATABASE_FILE fehlt");','  return Object.freeze({ port, nodeEnv, databaseFile });','}'),
+    hint:'Umgebungsvariablen sind immer Text oder fehlen. ?? greift nur bei fehlenden Werten, ein regulärer Ausdruck wie /^\\d+$/ prüft den ganzen Text.',
+    why:'Ein Dienst, der mit falscher Konfiguration sofort und laut scheitert, ist besser als einer, der still mit Standardwerten weiterläuft. Prüfe manuell: Starte den Dienst mit PORT=3000abc node server.js. Er endet sofort mit „PORT ungültig: 3000abc“, statt auf Port 3000 zu lauschen.'},
+
+  {id:'node-x6',modules:['node-m2'],lesson:'node-m2-l3',level:'mittel',type:'write',language:'javascript',rows:30,
+    title:'Cache-Ablauf testen, ohne eine Minute zu warten',
+    text:'cache.js exportiert createCache(ttlMs). Ein Eintrag gilt ab genau ttlMs Millisekunden nach set als abgelaufen, get liefert dann undefined. Eine negative Lebensdauer wirft einen RangeError. Der bisherige Test wartet mit setTimeout eine echte Minute. Schreibe cache.test.js mit gesteuerter Zeit.',
+    details:['import { test } from "node:test"; import assert from "node:assert/strict"; import { createCache } from "./cache.js";','Zwei Tests mit t.mock.timers.enable({ apis: ["Date"] }) und createCache(60_000): Nach t.mock.timers.tick(59_999) ist der Wert noch da (Grenzfall davor). Nach tick(60_000) liefert get undefined.','Ein dritter Test: assert.throws(() => createCache(-1), RangeError). Kein setTimeout, kein sleep, kein new Promise.'],
+    starter:L('import { test } from "node:test";','import assert from "node:assert";','import { createCache } from "./cache.js";','','test("Eintrag läuft ab", async () => {','  const cache = createCache(60_000);','  cache.set("rate", 1.08);','  await new Promise((resolve) => setTimeout(resolve, 60_000));','  assert.equal(cache.get("rate"), undefined);','});'),
+    rules:[
+      need('test aus node:test',/\bimport\s*\{[^}]*\b(?:test|it)\b[^}]*\}\s*from\s*["']node:test["']/),
+      need('assert aus node:assert/strict',/\bimport\s+assert\s+from\s*["']node:assert\/strict["']/),
+      need('mock.timers mit der Date-API',/\bmock\s*\.\s*timers\s*\.\s*enable\s*\(\s*\{\s*apis\s*:\s*\[[^\]]*["']Date["']/),
+      need('tick(59_999) für den Grenzfall davor',/\btick\s*\(\s*59_?999\s*\)/),
+      need('tick(60_000) für den Ablauf',/\btick\s*\(\s*60_?000\s*\)/),
+      need('nach Ablauf undefined',/\bassert\s*\.\s*(?:equal|strictEqual)\s*\([^;]*,\s*undefined\s*\)/),
+      need('assert.throws mit RangeError',/\bassert\s*\.\s*throws\s*\(\s*\(\s*\)\s*=>[^;]*,\s*RangeError\s*\)/),
+      need('mindestens drei Tests',/\b(?:test|it)\s*\(\s*["'`]/,null,3),
+      bad(/\bsetTimeout\s*\(|\bsleep\s*\(|\bnew\s+Promise\b/,'Echte Wartezeit macht den Test langsam und unzuverlässig. Stell die Uhr mit tick vor.'),
+      bad(/from\s*["']node:assert["']/,'Nimm node:assert/strict. Sonst gilt 1 als gleich "1".'),
+      bad(/\b(?:jest|vitest|mocha)\b/,'node:test ist eingebaut. Diese Aufgabe braucht kein Fremdpaket.')
+    ],
+    solution:L('import { test } from "node:test";','import assert from "node:assert/strict";','import { createCache } from "./cache.js";','','test("liefert den Wert kurz vor Ablauf", (t) => {','  t.mock.timers.enable({ apis: ["Date"] });','  const cache = createCache(60_000);','  cache.set("rate", 1.08);','  t.mock.timers.tick(59_999);','  assert.equal(cache.get("rate"), 1.08);','});','','test("vergisst den Wert genau bei Ablauf", (t) => {','  t.mock.timers.enable({ apis: ["Date"] });','  const cache = createCache(60_000);','  cache.set("rate", 1.08);','  t.mock.timers.tick(60_000);','  assert.equal(cache.get("rate"), undefined);','});','','test("lehnt eine negative Lebensdauer ab", () => {','  assert.throws(() => createCache(-1), RangeError);','});'),
+    hint:'t.mock.timers gehört zum einzelnen Test und wird danach automatisch zurückgesetzt. tick(ms) stellt Date.now() vor, ohne dass Zeit vergeht.',
+    why:'Grenzfälle zeigen, ob ein Vergleich mit < oder <= gemeint ist: 59 999 ms vorher und genau 60 000 ms. Gesteuerte Zeit macht den Test schnell und wiederholbar. Prüfe manuell: node --test cache.test.js läuft in unter einer Sekunde. Ändere in cache.js den Vergleich von >= auf >, dann schlägt der zweite Test fehl.'}
+];
+W.add('node',tasks_node);
+W.order('node');
 })();

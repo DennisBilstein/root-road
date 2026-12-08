@@ -2,7 +2,7 @@
 (function(){
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
 W.add('python',[
-{id:'python-w1',modules:['py-m1'],level:'schwer',type:'write',language:'python',rows:36,
+{id:'python-w1',modules:['py-m1'],lesson:'py-m1-l4',level:'schwer',type:'write',language:'python',rows:36,
   title:'Datei einlesen mit eigener Fehlerklasse',
   text:'Schreibe ein Python-Modul, das Zeilen der Form "Thema, Minuten" aus einer Datei in unveränderliche Objekte umwandelt und Fehler mit Zeilennummer meldet.',
   details:['from dataclasses import dataclass und from pathlib import Path.','class ParseError(ValueError): ein Fehlertyp ohne weiteren Inhalt.','@dataclass(frozen=True) class Entry mit topic: str und minutes: int.','def parse_line(line: str) -> Entry: teilt mit line.partition(","); fehlt das Komma, wirf ParseError. Das Thema wird mit strip() bereinigt und darf nicht leer sein. Minuten per int(…); bei ValueError wirf ParseError und verkette mit "from error". Minuten unter 1 sind ein ParseError.','def load_entries(path: Path) -> list[Entry]: öffnet die Datei mit with path.open(encoding="utf-8") as handle, liest mit for number, line in enumerate(handle, start=1), überspringt leere Zeilen und meldet Fehler als ParseError(f"Zeile {number}: {error}") from error.','Kein except: ohne Typ, kein pass im except, keine veränderlichen Standardargumente, kein open() ohne with.'],
@@ -30,4 +30,117 @@ W.add('python',[
   hint:'with schließt die Datei auch dann, wenn mitten im Lesen ein Fehler fliegt. raise … from error bewahrt die ursprüngliche Ursache im Traceback.',
   why:'Eigene Fehlertypen machen Fehler gezielt abfangbar, frozen-Dataclasses verhindern versehentliche Änderungen, und Zeilennummern in Meldungen sparen bei großen Dateien viel Suchzeit.'}
 ]);
+var tasks_python=[
+  {id:'python-x1',modules:['py-m1'],lesson:'py-m1-l1',level:'leicht',type:'write',language:'python',rows:18,
+    title:'Geteilte Einkaufsliste und Cent-Fehler beheben',
+    text:'Im Haushaltsbuch landet der Einkauf von Anna plötzlich auch bei Ben, und 0.1 + 0.2 Euro ergeben 0.30000000000000004. Beides liegt an zwei Zeilen. Repariere die Funktionen.',
+    details:['add_item(item: str, items: list[str] | None = None) -> list[str]: Standardwert None. Ist items None, lege in der Funktion eine neue Liste an (if items is None:).','total(amounts: list[str]) -> Decimal: Beträge kommen als Text, etwa "0.10". Baue jeden mit Decimal(text) und summiere mit sum(…, Decimal("0")).','from decimal import Decimal. Kein float(), kein Decimal aus einer Kommazahl wie Decimal(0.1), kein == None.'],
+    starter:L('def add_item(item, items=[]):','    items.append(item)','    return items','','','def total(amounts):','    return sum(float(a) for a in amounts)'),
+    rules:[
+      need('from decimal import Decimal',/^from\s+decimal\s+import\s+Decimal\s*$/m),
+      need('add_item mit Standardwert None',/^def\s+add_item\s*\(\s*item\s*:\s*str\s*,\s*items\s*:\s*(?:list\s*\[\s*str\s*\]\s*\|\s*None|Optional\s*\[\s*list\s*\[\s*str\s*\]\s*\])\s*=\s*None\s*\)\s*->\s*list\s*\[\s*str\s*\]\s*:/m),
+      need('if items is None: neue Liste',/\bif\s+items\s+is\s+None\s*:\s*\n\s*items\s*=\s*(?:\[\s*\]|list\s*\(\s*\))/),
+      need('total(amounts: list[str]) -> Decimal',/^def\s+total\s*\(\s*amounts\s*:\s*list\s*\[\s*str\s*\]\s*\)\s*->\s*Decimal\s*:/m),
+      need('sum mit Startwert Decimal("0")',/\bsum\s*\([\s\S]*,\s*(?:start\s*=\s*)?Decimal\s*\(\s*["']0["']\s*\)\s*\)/),
+      bad(/\bdef\s+\w+\s*\([^)]*=\s*(?:\[\s*\]|\{\s*\}|set\s*\(\s*\)|list\s*\(\s*\))/,'Der Standardwert wird einmal beim def ausgewertet. Alle Aufrufe teilen sich dann dieselbe Liste.'),
+      bad(/\bfloat\s*\(/,'float kann 0.1 nicht exakt darstellen. Für Geld nimmst du Decimal aus Text.'),
+      bad(/\bDecimal\s*\(\s*\d+\.\d+\s*\)/,'Decimal(0.1) übernimmt den schon ungenauen float-Wert. Schreib Decimal("0.1").'),
+      bad(/[=!]=\s*None\b/,'Vergleiche mit None per is: items is None.')
+    ],
+    solution:L('from decimal import Decimal','','','def add_item(item: str, items: list[str] | None = None) -> list[str]:','    if items is None:','        items = []','    items.append(item)','    return items','','','def total(amounts: list[str]) -> Decimal:','    return sum((Decimal(text) for text in amounts), Decimal("0"))'),
+    hint:'Ein Standardwert entsteht einmal, wenn Python das def liest. None ist unveränderlich und deshalb ein sicherer Platzhalter. Decimal rechnet nur exakt, wenn der Wert als Text hineinkommt.',
+    why:'Veränderliche Standardwerte sind eine bekannte Eigenheit, die die offizielle Dokumentation ausdrücklich beschreibt. Geldbeträge gehören in Decimal, nicht in float. Prüfe manuell: In python3 liefert add_item("Brot") zweimal hintereinander jeweils ["Brot"], und total(["0.1", "0.2"]) liefert Decimal(\'0.3\').'},
+
+  {id:'python-x2',modules:['py-m1'],lesson:'py-m1-l2',level:'leicht',type:'write',language:'python',rows:16,
+    title:'Ausgaben nach Kategorie gruppieren, ohne das Original zu ändern',
+    text:'Der Monatsbericht soll Ausgaben nach Kategorie summieren und die Liste der Kategorien ohne Doppelte zeigen. Bisher verändert die Funktion dabei die Eingabeliste, und der nächste Bericht ist falsch. Schreibe zwei Funktionen.',
+    details:['Eine Ausgabe ist ein dict wie {"category": "Essen", "cents": 1250}.','sum_by_category(expenses: list[dict]) -> dict[str, int]: Summen mit einem dict und .get(category, 0) + cents. Kein Schreiben in die Einträge von expenses.','categories(expenses: list[dict]) -> list[str]: alle Kategorien ohne Doppelte, alphabetisch: sorted({e["category"] for e in expenses}) als Mengen-Comprehension. Kein .sort() auf der Eingabe, kein .pop() und kein del.'],
+    starter:L('def sum_by_category(expenses):','    result = {}','    for e in expenses:','        e["cents"] += result.get(e["category"], 0)','        result[e["category"]] = e["cents"]','    return result'),
+    rules:[
+      need('def sum_by_category(expenses: list[dict]) -> dict[str, int]',/^def\s+sum_by_category\s*\(\s*expenses\s*:\s*list\s*\[\s*dict\s*\]\s*\)\s*->\s*dict\s*\[\s*str\s*,\s*int\s*\]\s*:/m),
+      need('Summe mit .get(…, 0)',/\.\s*get\s*\(\s*[^,\n]+,\s*0\s*\)\s*\+/),
+      need('def categories(expenses: list[dict]) -> list[str]',/^def\s+categories\s*\(\s*expenses\s*:\s*list\s*\[\s*dict\s*\]\s*\)\s*->\s*list\s*\[\s*str\s*\]\s*:/m),
+      need('sorted mit Mengen-Comprehension',/\bsorted\s*\(\s*\{\s*(\w+)\s*\[\s*["']category["']\s*\]\s+for\s+\1\s+in\s+expenses\s*\}\s*\)/),
+      bad(/\b\w+\s*\[\s*["']cents["']\s*\]\s*(?:\+|-)?=(?!=)/,'Hier wird ein Eintrag der Eingabe überschrieben. Schreib die Summe ins Ergebnis-dict.'),
+      bad(/\bexpenses\s*\.\s*(?:sort|pop|remove|clear|append)\s*\(|\bdel\s+expenses\b/,'Die Funktion soll die übergebene Liste nicht verändern. Andere Teile des Programms nutzen sie weiter.'),
+      bad(/\bdef\s+\w+\s*\([^)]*=\s*(?:\[\s*\]|\{\s*\})/,'Veränderliche Standardwerte werden zwischen Aufrufen geteilt.'),
+      bad(/\bprint\s*\(/,'Die Funktionen geben Werte zurück, sie drucken nicht.')
+    ],
+    solution:L('def sum_by_category(expenses: list[dict]) -> dict[str, int]:','    totals: dict[str, int] = {}','    for expense in expenses:','        category = expense["category"]','        totals[category] = totals.get(category, 0) + expense["cents"]','    return totals','','','def categories(expenses: list[dict]) -> list[str]:','    return sorted({expense["category"] for expense in expenses})'),
+    hint:'dict.get(key, 0) liefert 0, wenn die Kategorie noch fehlt. Eine Menge entfernt Doppelte von selbst, sorted gibt eine neue Liste zurück.',
+    why:'Funktionen, die ihre Eingaben verändern, erzeugen Fehler an ganz anderer Stelle. Ein neues Ergebnisobjekt hält die Daten sauber getrennt. Prüfe manuell: Rufe sum_by_category(data) zweimal mit derselben Liste auf. Beide Ergebnisse sind gleich, und data ist danach unverändert.'},
+
+  {id:'python-x3',modules:['py-m1'],lesson:'py-m1-l3',level:'mittel',type:'write',language:'python',rows:24,
+    title:'Bank-Export mit Umlauten in JSON umwandeln',
+    text:'Die Bank liefert umsaetze.csv aus Excel: Semikolon als Trenner, UTF-8 mit Byte-Order-Mark und Verwendungszwecke wie „Bäckerei; Brötchen“ in Anführungszeichen. Bisher zerlegt split(";") solche Felder, und aus „ä“ wird „Ã¤“. Schreibe die Umwandlung neu.',
+    details:['import csv, import json, from pathlib import Path. def convert(source: Path, target: Path) -> int liefert die Anzahl der Zeilen.','Lies mit with source.open(encoding="utf-8-sig", newline="") as handle: und csv.DictReader(handle, delimiter=";").','Schreib mit target.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8"). Kein split(";"), kein open ohne encoding, kein latin-1.'],
+    starter:L('def convert(source, target):','    rows = []','    for line in open(source):','        rows.append(line.strip().split(";"))','    open(target, "w").write(str(rows))'),
+    rules:[
+      need('import csv und import json',/^import\s+csv\s*$[\s\S]*^import\s+json\s*$|^import\s+json\s*$[\s\S]*^import\s+csv\s*$/m),
+      need('from pathlib import Path',/^from\s+pathlib\s+import\s+Path\s*$/m),
+      need('def convert(source: Path, target: Path) -> int',/^def\s+convert\s*\(\s*source\s*:\s*Path\s*,\s*target\s*:\s*Path\s*\)\s*->\s*int\s*:/m),
+      need('Öffnen mit utf-8-sig und newline=""',/\bwith\s+source\s*\.\s*open\s*\(\s*(?=[^)]*\bencoding\s*=\s*["']utf-8-sig["'])(?=[^)]*\bnewline\s*=\s*(?:""|''))[^)]*\)\s+as\s+\w+\s*:/),
+      need('csv.DictReader mit delimiter=";"',/\bcsv\s*\.\s*DictReader\s*\(\s*\w+\s*,\s*delimiter\s*=\s*["'];["']\s*\)/),
+      need('json.dumps mit ensure_ascii=False',/\bjson\s*\.\s*dumps\s*\([^)]*\bensure_ascii\s*=\s*False\b/),
+      need('write_text mit encoding="utf-8"',/\btarget\s*\.\s*write_text\s*\([\s\S]*\bencoding\s*=\s*["']utf-8["']\s*\)/),
+      need('Anzahl zurückgeben',/\breturn\s+len\s*\(\s*\w+\s*\)/),
+      bad(/\.\s*split\s*\(\s*["'];["']\s*\)/,'split(";") zerlegt auch Felder in Anführungszeichen. Das csv-Modul kennt diese Regel.'),
+      bad(/(?<![.\w])open\s*\(/,'Nutze source.open(…) mit with und gib die Kodierung an.'),
+      bad(/\.\s*open\s*\((?![^)]*\bencoding\s*=)[^)]*\)/,'Ohne encoding hängt das Ergebnis von der Spracheinstellung des Rechners ab.'),
+      bad(/latin-?1|iso-?8859|cp1252/i,'Die Datei ist UTF-8. Mit Latin-1 gelesen wird aus „ä“ still „Ã¤“.'),
+      bad(/\berrors\s*=\s*["'](?:ignore|replace)["']/,'errors="ignore" oder "replace" versteckt kaputte Daten, statt sie zu melden.')
+    ],
+    solution:L('import csv','import json','from pathlib import Path','','','def convert(source: Path, target: Path) -> int:','    with source.open(encoding="utf-8-sig", newline="") as handle:','        rows = list(csv.DictReader(handle, delimiter=";"))','    target.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")','    return len(rows)'),
+    hint:'utf-8-sig liest UTF-8 mit und ohne BOM. newline="" überlässt dem csv-Modul die Zeilenenden, sonst brechen Zeilenumbrüche in Feldern. ensure_ascii=False lässt „ü“ lesbar.',
+    why:'Wer die Kodierung immer angibt, bekommt auf jedem Rechner dasselbe Ergebnis. Das csv-Modul beachtet Anführungszeichen, Trenner und Zeilenumbrüche, die split übersieht. Prüfe manuell: Speichere in Excel eine Tabelle mit „Bäckerei; Brötchen“ als „CSV UTF-8“ und rufe convert auf. Die JSON-Datei zeigt „Bäckerei; Brötchen“ in einem Feld und als ersten Schlüssel den Spaltennamen ohne \\ufeff.'},
+
+  {id:'python-x4',modules:['py-m1'],lesson:'py-m1-l5',level:'leicht',type:'write',language:'python',rows:20,
+    title:'Geldbetrag als unveränderliche Dataclass',
+    text:'Im Haushaltsbuch werden Beträge als Tupel (1250, "EUR") herumgereicht. Jemand hat einmal Euro und Dollar addiert, ohne dass es auffiel. Schreibe eine Klasse Money, die das verhindert.',
+    details:['from dataclasses import dataclass. @dataclass(frozen=True, slots=True) class Money mit cents: int und currency: str = "EUR".','def __add__(self, other: object) -> "Money": Ist other kein Money (isinstance) oder ist die Währung anders, gib NotImplemented zurück. Sonst ein neues Money mit der Summe.','Kein raise in __add__, kein Setzen von self.cents, kein float.'],
+    starter:L('class Money:','    def __init__(self, cents, currency="EUR"):','        self.cents = cents','        self.currency = currency','','    def __add__(self, other):','        self.cents += other.cents','        return self'),
+    rules:[
+      need('from dataclasses import dataclass',/^from\s+dataclasses\s+import\s+dataclass\s*$/m),
+      need('@dataclass(frozen=True, slots=True)',/^@dataclass\s*\(\s*(?:frozen\s*=\s*True\s*,\s*slots\s*=\s*True|slots\s*=\s*True\s*,\s*frozen\s*=\s*True)\s*\)\s*\nclass\s+Money\s*:/m),
+      need('Felder cents: int und currency: str = "EUR"',/^\s+cents\s*:\s*int\s*$[\s\S]*^\s+currency\s*:\s*str\s*=\s*["']EUR["']\s*$/m),
+      need('__add__ mit Typhinweisen',/\bdef\s+__add__\s*\(\s*self\s*,\s*other\s*:\s*object\s*\)\s*->\s*(?:["']Money["']|Money|Self)\s*:/),
+      need('isinstance(other, Money)',/\bisinstance\s*\(\s*other\s*,\s*Money\s*\)/),
+      need('Währung vergleichen',/\bother\s*\.\s*currency\s*!=\s*self\s*\.\s*currency|\bself\s*\.\s*currency\s*!=\s*other\s*\.\s*currency/),
+      need('return NotImplemented',/\breturn\s+NotImplemented\b/),
+      need('neues Money mit der Summe',/\breturn\s+Money\s*\(\s*self\s*\.\s*cents\s*\+\s*other\s*\.\s*cents\s*,\s*self\s*\.\s*currency\s*\)/),
+      bad(/\bself\s*\.\s*\w+\s*(?:\+|-)?=(?!=)/,'Money ist frozen. Eine Addition erzeugt ein neues Objekt, statt das alte zu ändern.'),
+      bad(/\braise\s+NotImplementedError\b/,'NotImplementedError ist für fehlende Methoden. Gib NotImplemented zurück, dann meldet Python selbst einen TypeError.'),
+      bad(/\bfloat\b/,'Geld bleibt in ganzen Cent.'),
+      bad(/\bdef\s+__init__\b/,'Die Dataclass erzeugt __init__ selbst.')
+    ],
+    solution:L('from dataclasses import dataclass','','','@dataclass(frozen=True, slots=True)','class Money:','    cents: int','    currency: str = "EUR"','','    def __add__(self, other: object) -> "Money":','        if not isinstance(other, Money) or other.currency != self.currency:','            return NotImplemented','        return Money(self.cents + other.cents, self.currency)'),
+    hint:'frozen=True verbietet Zuweisungen nach dem Erzeugen, slots=True verhindert neue Attribute durch Tippfehler. NotImplemented signalisiert Python: „Mit diesem Partner kann ich nicht rechnen.“',
+    why:'Unveränderliche Werte lassen sich gefahrlos weitergeben und als Schlüssel verwenden. Wer NotImplemented zurückgibt statt zu raten, bekommt eine klare Fehlermeldung. Typhinweise selbst prüft Python nicht. Prüfe manuell: Money(100) + Money(50) ergibt Money(cents=150, currency=\'EUR\'). Money(100) + Money(1, "USD") löst TypeError „unsupported operand“ aus, und m.cents = 5 löst FrozenInstanceError aus.'},
+
+  {id:'python-x5',modules:['py-m1'],lesson:'py-m1-l6',level:'mittel',type:'write',language:'python',rows:30,
+    title:'Kommandozeile mit argparse, Exit-Codes und testbarem main',
+    text:'Das Werkzeug „ausgaben“ liest eine CSV-Datei und zeigt die Summe. Bisher stehen alle Fehler als Traceback auf stdout, und das Skript endet immer mit Code 0. Die Tests müssen dafür jedes Mal einen neuen Prozess starten. Schreibe cli.py neu.',
+    details:['import argparse, import sys, from pathlib import Path. def main(argv: list[str] | None = None) -> int baut einen argparse.ArgumentParser(prog="ausgaben") mit dem Argument file (type=Path) und ruft parser.parse_args(argv) auf.','Ruft load_total(args.file) auf (gibt es schon, nicht schreiben). Bei FileNotFoundError: Meldung mit print(…, file=sys.stderr) und return 66. Bei ValueError: ebenso und return 65. Sonst print der Summe und return 0.','Am Ende: if __name__ == "__main__": sys.exit(main()). Kein sys.argv in main, kein nacktes except, kein except Exception.'],
+    starter:L('import sys','','total = load_total(sys.argv[1])','print(total)'),
+    rules:[
+      need('import argparse und import sys',/^import\s+argparse\s*$[\s\S]*^import\s+sys\s*$|^import\s+sys\s*$[\s\S]*^import\s+argparse\s*$/m),
+      need('def main(argv: list[str] | None = None) -> int',/^def\s+main\s*\(\s*argv\s*:\s*(?:list\s*\[\s*str\s*\]\s*\|\s*None|Optional\s*\[\s*list\s*\[\s*str\s*\]\s*\])\s*=\s*None\s*\)\s*->\s*int\s*:/m),
+      need('ArgumentParser(prog="ausgaben")',/\bargparse\s*\.\s*ArgumentParser\s*\(\s*prog\s*=\s*["']ausgaben["']/),
+      need('Argument file mit type=Path',/\.\s*add_argument\s*\(\s*["']file["']\s*,[^)]*\btype\s*=\s*Path\b/),
+      need('parse_args(argv)',/\.\s*parse_args\s*\(\s*argv\s*\)/),
+      need('FileNotFoundError → stderr und 66',/\bexcept\s+FileNotFoundError\b[^\n]*:\s*\n\s*print\s*\([^\n]*\bfile\s*=\s*sys\s*\.\s*stderr\s*\)\s*\n\s*return\s+66\b/),
+      need('ValueError → stderr und 65',/\bexcept\s+ValueError\b[^\n]*:\s*\n\s*print\s*\([^\n]*\bfile\s*=\s*sys\s*\.\s*stderr\s*\)\s*\n\s*return\s+65\b/),
+      need('return 0 im Erfolgsfall',/\breturn\s+0\b/),
+      need('sys.exit(main()) im Startblock',/^if\s+__name__\s*==\s*["']__main__["']\s*:\s*\n\s+sys\s*\.\s*exit\s*\(\s*main\s*\(\s*\)\s*\)/m),
+      bad(/\bsys\s*\.\s*argv\b/,'main bekommt die Argumente als Parameter. So können Tests main(["datei.csv"]) direkt aufrufen.'),
+      bad(/\bexcept\s*:|\bexcept\s+(?:Base)?Exception\b/,'Fange nur die Fehler, die du erwartest. Alles andere soll als echter Fehler sichtbar bleiben.'),
+      bad(/\bexcept\b[^\n]*:\s*\n\s*pass\b/,'except mit pass verschluckt den Fehler.'),
+      bad(/\bdef\s+main\s*\([^)]*\)[\s\S]*?\bsys\s*\.\s*exit\s*\((?!\s*main\s*\()/,'In main gibst du den Code mit return zurück. Nur der Startblock ruft sys.exit auf.')
+    ],
+    solution:L('import argparse','import sys','from pathlib import Path','','','def main(argv: list[str] | None = None) -> int:','    parser = argparse.ArgumentParser(prog="ausgaben", description="Summiert Ausgaben aus einer CSV-Datei.")','    parser.add_argument("file", type=Path, help="CSV-Datei mit Ausgaben")','    args = parser.parse_args(argv)','    try:','        total = load_total(args.file)','    except FileNotFoundError:','        print(f"Datei nicht gefunden: {args.file}", file=sys.stderr)','        return 66','    except ValueError as error:','        print(f"Ungültige Daten: {error}", file=sys.stderr)','        return 65','    print(f"Summe: {total} €")','    return 0','','','if __name__ == "__main__":','    sys.exit(main())'),
+    hint:'parse_args(None) liest sys.argv selbst, parse_args(["x.csv"]) nimmt die übergebene Liste. Der Rückgabewert von main wird erst im Startblock zum Exit-Code.',
+    why:'Eine dünne Kommandozeile, die nur verbindet, lässt sich direkt testen. Fehler auf stderr und eigene Exit-Codes (hier 65 und 66 nach der BSD-Konvention sysexits) machen das Werkzeug skriptfähig. Prüfe manuell: python3 -m expenses fehlt.csv; echo $? zeigt 66 und die Meldung auf stderr. python3 -m expenses ohne Argument zeigt die argparse-Hilfe mit Exit-Code 2, und ein unittest kann main(["data/ausgaben.csv"]) aufrufen.'}
+];
+W.add('python',tasks_python);
+W.order('python');
 })();

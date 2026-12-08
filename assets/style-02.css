@@ -1691,6 +1691,9 @@ html:not(.rp-bereit) :is(#content:not([data-rp-vorschau]), #sidebar, #mobilbar, 
 /* Die Startseite für neue Besucher steht vorgerendert im HTML (content/prerender/start.html) und ist sofort sichtbar. Wer schon Lernstand
    hat, bekommt eine andere Startseite; assets/prerender-guard.js blendet die Vorschau dann bis zum Start aus. */
 html.rp-ohne-vorschau:not(.rp-bereit) #content{visibility:hidden;}
+/* Die Vorschau soll ruhig stehen: Die Einblendung (fadeUp, 6 px Weg) liefe sonst noch, wenn die App übernimmt, und zählt als Layout-Verschiebung.
+   rp-vorschau-genutzt (bootstrap.js) hält das auch nach dem Start so, sonst begänne die Einblendung beim Entfernen des Attributs von vorn. */
+#content[data-rp-vorschau], html.rp-vorschau-genutzt #content{animation:none;}
 .site-footer{padding:var(--s4) clamp(var(--s4),4vw,var(--s7)); border-top:1px solid var(--border);
   font-size:.82rem; text-align:center;}
 .site-footer a{display:inline-block; padding:8px 12px; color:var(--text-dim);}

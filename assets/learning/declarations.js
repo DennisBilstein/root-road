@@ -2410,7 +2410,7 @@ function wireTutor(){
 }
 function weichRendern(fn){
   var reduziert = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(document.startViewTransition && !reduziert){
+  if(document.startViewTransition && !reduziert && !window.rpOhneUebergang){
     try{ document.startViewTransition(fn); return; }catch(e){}
   }
   fn();

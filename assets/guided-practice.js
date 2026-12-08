@@ -38,6 +38,106 @@ async function rpPracticeSetMode(mode,force){
   rpPractice.mode=mode;rpPractice.index=0;rpPractice.feedback='';
   if(state.currentId==='guided')renderContent();
 }
+/* Direktsprung aus Lektion oder Video: Spur öffnen, Werkstatt laden, genau diese Aufgabe zeigen. */
+async function rpPracticeOpenTask(trackId,taskId){
+  var track=rpPracticeTracks().find(function(t){return t.id===trackId;});if(!track||!rpPracticeAllowed(track))return;
+  rpPracticeStoreDraft();rpPracticeStop?.();
+  rpPractice.track=trackId;rpPractice.feedback='';
+  await rpPracticeSetMode('werkstatt',true);
+  var index=rpPracticeTasks(track).findIndex(function(t){return t.id===taskId;});
+  rpPractice.index=Math.max(0,index);
+  selectLesson('guided');
+}
+function rpPracticeOpenGuided(trackId,index){
+  var track=rpPracticeTracks().find(function(t){return t.id===trackId;});if(!track||!rpPracticeAllowed(track))return;
+  rpPracticeStoreDraft();rpPracticeStop?.();
+  rpPractice.track=trackId;rpPractice.mode='guided';rpPractice.index=Math.max(0,Math.min(track.tasks.length-1,index));rpPractice.feedback='';
+  selectLesson('guided');
+}
+/* Aufgaben einer Lektion bzw. eines Videos aus dem kleinen Index (assets/practice-index-data.js, erzeugt von scripts/build-practice-index.mjs). */
+function rpLessonPracticeEntries(lessonId){
+  var index=window.RP_PRACTICE_INDEX;if(!index)return null;
+  var tracks=rpPracticeTracks();
+  return (index.lessons[lessonId]||[]).filter(function(e){var t=tracks.find(function(x){return x.id===e.t;});return t&&rpPracticeAllowed(t);});
+}
+function rpPracticeEntryAction(e){return e.id?' data-onclick="rpPracticeOpenTask(\''+e.t+'\',\''+e.id+'\')"':' data-onclick="rpPracticeOpenGuided(\''+e.t+'\','+e.g+')"';}
+function rpPracticeEntryKey(e){return e.id?'workshop:'+e.t+':'+e.id:'guided:'+e.t+':'+e.g;}
+function rpPracticeEntryItem(e){
+  var done=!!state.solved[rpPracticeEntryKey(e)];
+  return '<li><button type="button" class="gp-go"'+rpPracticeEntryAction(e)+'>'+esc(e.n)+(e.l?' · '+esc(e.l):e.id?'':' · kurz')+(done?'<span aria-hidden="true"> ✓</span><span class="gp-sr"> – gelöst</span>':'')+'</button></li>';
+}
+function rpLessonPracticeHtml(lessonId){
+  var entries=rpLessonPracticeEntries(lessonId);
+  if(entries===null||!entries.length){
+    return '<section id="gp-entry" class="callout"><h2>Jetzt selbst ausprobieren</h2><p>Zu dieser Lektion gibt es noch keine eigene Aufgabe. In der Codewerkstatt findest du Aufgaben zu deinem Lernpfad.</p><button class="start-btn" data-onclick="selectLesson(\'guided\')">Codewerkstatt öffnen</button></section>';
+  }
+  /* Videoaufgaben stehen unter dem jeweiligen Video (rpVideoPracticeInsert), hier nur die übrigen. */
+  var shown=((window.RP_LESSON_VIDEOS||{})[lessonId]||[]).map(function(v){return v.id;});
+  var plain=entries.filter(function(e){return !e.v||shown.indexOf(e.v)<0;});
+  var first=plain[0]||entries[0];
+  var solved=entries.filter(function(e){return state.solved[rpPracticeEntryKey(e)];}).length;
+  return '<section id="gp-entry" class="callout"><h2>'+entries.length+(entries.length===1?' Aufgabe':' Aufgaben')+' zu dieser Lektion</h2>'+
+    '<p>Selbst lösen mit direkter Rückmeldung'+(solved?' · '+solved+' davon gelöst':'')+'.</p>'+
+    (plain.length?'<ol class="gp-lesson-tasks">'+plain.map(rpPracticeEntryItem).join('')+'</ol>':'')+
+    '<button class="start-btn"'+rpPracticeEntryAction(first)+'>Erste Aufgabe öffnen</button></section>';
+}
+/* Begleitaufgaben direkt unter dem jeweiligen Video. */
+function rpVideoPracticeInsert(host){
+  var videos=window.RP_PRACTICE_INDEX&&window.RP_PRACTICE_INDEX.videos;if(!videos)return;
+  var tracks=rpPracticeTracks();
+  host.querySelectorAll('.rp-video[data-video-id]').forEach(function(card){
+    card.querySelector('.gp-video-tasks')?.remove();
+    var list=(videos[card.getAttribute('data-video-id')]||[]).filter(function(e){var t=tracks.find(function(x){return x.id===e.t;});return t&&rpPracticeAllowed(t);});
+    if(!list.length)return;
+    card.insertAdjacentHTML('beforeend','<div class="gp-video-tasks"><h4>Begleitaufgaben zum Video</h4><ol class="gp-lesson-tasks">'+list.map(rpPracticeEntryItem).join('')+'</ol></div>');
+  });
+}
+/* „Weiter mit“ für Wiederkehrende: zuletzt geöffnete Lektion (je Konto eigener Schlüssel neben dem Lernstand, nicht im Sync-Format).
+   Ist sie abgeschlossen, wird die nächste offene Lektion des Lernpfads vorgeschlagen. */
+function rpResumeKey(){return (typeof STORAGE_KEY==='string'?STORAGE_KEY:'ap1-expertenpfad-progress-v1')+'-zuletzt';}
+function rpRememberLesson(id){try{localStorage.setItem(rpResumeKey(),id);}catch(e){}}
+function rpResumeTarget(){
+  var id;try{id=localStorage.getItem(rpResumeKey());}catch(e){return null;}
+  var allowed=function(l){return l&&(!rpLessonPaths[l.id]||rpMatches(rpLessonPaths[l.id]));};
+  var lesson=id&&lessonById(id);if(!allowed(lesson))return null;
+  if(!state.completed.has(lesson.id))return {lesson:lesson,again:true};
+  var i=FLAT.findIndex(function(l){return l.id===lesson.id;});
+  for(var k=i+1;k<FLAT.length;k++)if(allowed(FLAT[k])&&!state.completed.has(FLAT[k].id))return {lesson:FLAT[k],again:false};
+  return null;
+}
+function rpResumeInsert(host){
+  host.querySelector('#rpResume')?.remove();
+  var target=rpResumeTarget();if(!target)return;
+  var mod=moduleOfLesson(target.lesson.id);
+  host.insertAdjacentHTML('afterbegin','<section id="rpResume" class="callout rp-resume"><p class="rp-resume-lbl">'+(target.again?'Zuletzt geöffnet':'Als Nächstes')+'</p>'+
+    '<button class="start-btn" data-onclick="selectLesson(\''+target.lesson.id+'\')">Weiter mit: '+esc(target.lesson.title)+'</button>'+
+    (mod?'<p class="rp-resume-mod">'+esc(mod.title)+'</p>':'')+'</section>');
+}
+/* Gliederung oben in der Lektion: Sprungziele aus den vorhandenen Abschnitten. Knöpfe statt #-Links, weil der Hash Lektionen adressiert. */
+function rpLessonOutline(host){
+  host.querySelector('#rpOutline')?.remove();
+  var head=host.querySelector('.lesson-head');if(!head)return;
+  var headings=Array.from(host.querySelectorAll('.lesson-body h2'));
+  var find=function(re){return headings.find(function(h){return re.test(h.textContent);});};
+  var targets=[
+    ['Lernziele',find(/^Lernziele/i)],
+    ['Code',host.querySelector('.code-block')],
+    ['Übungen',find(/Übungen?\b/i)||host.querySelector('.rp-puzzles')],
+    ['Aufgaben',host.querySelector('#gp-entry')],
+    ['Video',host.querySelector('.rp-videos')],
+    ['Quiz',host.querySelector('.quiz')]
+  ].filter(function(t){return t[1];});
+  if(targets.length<3)return;
+  var items=targets.map(function(t,i){t[1].id=t[1].id||'rpSec'+i;t[1].classList.add('rp-anchor');return '<li><button type="button" class="rp-outline-btn" data-onclick="rpJumpTo(\''+t[1].id+'\')">'+t[0]+'</button></li>';});
+  head.insertAdjacentHTML('afterend','<nav id="rpOutline" class="rp-outline" aria-label="Gliederung der Lektion"><ol>'+items.join('')+'</ol></nav>');
+}
+function rpJumpTo(id){
+  var el=document.getElementById(id);if(!el)return;
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
+  if(!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');
+  el.focus({preventScroll:true});
+}
 function rpPracticeGo(index){
   rpPracticeStoreDraft();rpPracticeStop?.();
   var tasks=rpPracticeTasks(rpPracticeTrack());
@@ -322,25 +422,60 @@ function rpEditorHtml(task,key){
 var RP_LANG_LABEL={python:'Python',dockerfile:'Dockerfile',yaml:'YAML',javascript:'JavaScript',typescript:'TypeScript',vue:'Vue',java:'Java',php:'PHP',sql:'SQL',css:'CSS',html:'HTML',xml:'XML (pom.xml)',abap:'ABAP',shell:'Git-Befehle',pseudocode:'Pseudocode',json:'JSON',yaml:'YAML'};
 
 /* ---------- Prüfen ---------- */
+/* Lückenaufgaben: Leerraum zählt nicht. ignoreCase vergleicht ohne Groß/Klein. Zahlen gelten als gleich, wenn sie denselben Wert haben
+   (Komma oder Punkt als Dezimalzeichen, Tausenderpunkte, Einheit wie €, %, h, MB dahinter). */
+function rpGapNumber(s){
+  var m=String(s).trim().replace(/\s+/g,'').match(/^(-?)(\d*(?:[.,]\d+)*)([A-Za-zÄÖÜäöü€%/]*)$/);
+  if(!m||!/\d/.test(m[2]))return null;
+  var n=m[2];
+  /* Tausendertrennung nur in sauberer Form (1.250,50 oder 1,250.50); Folgen wie 10.0.0.0 (IP-Adressen) sind keine Zahl. */
+  if(/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(n))n=n.replace(/\./g,'').replace(',','.');
+  else if(/^\d{1,3}(?:,\d{3})+\.\d+$/.test(n))n=n.replace(/,/g,'');
+  else if(/^\d*[.,]?\d+$/.test(n))n=n.replace(',','.');
+  else return null;
+  var v=Number(m[1]+n);
+  return isFinite(v)?{value:v,unit:m[3].toLowerCase()}:null;
+}
+function rpGapResults(task,answers){
+  var normalize=function(s){var t=String(s||'').trim().replace(/\s+/g,' ');return task.ignoreCase?t.toLowerCase():t;};
+  return task.answers.map(function(options,i){
+    var given=normalize(answers[i]);
+    return given!==''&&options.some(function(a){
+      if(normalize(a)===given)return true;
+      if(!task.numeric)return false;
+      var x=rpGapNumber(a),y=rpGapNumber(given);
+      return !!(x&&y&&(!y.unit||!x.unit||y.unit===x.unit)&&Math.abs(x.value-y.value)<=(task.tolerance||1e-9));
+    });
+  });
+}
+/* Lücke als Eingabefeld (Breite nach der längsten Antwort) oder, wenn task.choices[i] gesetzt ist, als Auswahlliste. */
+function rpGapFieldHtml(task,i,value,isBad){
+  var label=task.labels&&task.labels[i]?task.labels[i]:(task.type==='gap'?'Antwort ':'Codeergänzung ')+(i+1);
+  var common=' aria-label="'+esc(label)+'" data-rp-gap="'+i+'"'+(isBad?' class="gp-bad" aria-invalid="true"':'')+' data-oninput="rpPracticeStoreDraft()"';
+  var choices=task.choices&&task.choices[i];
+  if(choices)return '<select'+common+'><option value="">– wählen –</option>'+choices.map(function(c){return '<option'+(c===value?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>';
+  var longest=Math.max.apply(null,(task.answers[i]||['']).map(function(a){return String(a).length;}));
+  return '<input'+common+' value="'+esc(value)+'" spellcheck="false" autocomplete="off"'+(task.numeric&&(task.answers[i]||[]).every(function(a){return rpGapNumber(a);})?' inputmode="decimal"':'')+(longest>10?' style="width:'+Math.min(32,longest+3)+'ch"':'')+'>';
+}
 function rpPracticeCheck(){
   if(rpPractice.busy)return;
   rpPracticeStoreDraft();var task=rpPracticeTask(),key=rpPracticeKey();if(!task)return;
   if(task.type==='run'){rpPracticeRun(task);return;}
   if(task.type==='write'){rpPracticeWrite(task);return;}
-  var answers=rpPractice.answers[key]||[];
-  var normalize=function(s){return String(s||'').trim().replace(/\s+/g,' ');};
-  var right=task.answers.map(function(options,i){return options.some(function(a){return normalize(a)===normalize(answers[i]);});});
+  var right=rpGapResults(task,rpPractice.answers[key]||[]);
   var correct=right.filter(Boolean).length;
   if(correct===task.answers.length){
     delete rpPractice.gapBad[key];
     if(!rpPractice.solutions[key])rpPracticeComplete();
     rpPracticeWin('Alle '+task.answers.length+' Ergänzungen richtig');
-    rpPractice.feedback='Richtig ergänzt. '+task.why+' Dies war eine Codeverständnisprüfung, keine Programmausführung.';
+    rpPractice.feedback=task.type==='gap'?'Richtig. '+task.why:'Richtig ergänzt. '+task.why+' Dies war eine Codeverständnisprüfung, keine Programmausführung.';
   }else{
     delete rpPractice.won[key];
     rpPractice.gapBad[key]=right.map(function(ok){return !ok;});
     var wrong=right.map(function(ok,i){return ok?null:i+1;}).filter(Boolean);
-    rpPractice.feedback=correct+' / '+task.answers.length+' Ergänzungen stimmen. Rot markiert: Ergänzung '+wrong.join(', ')+'. '+task.hint+' Prüfe Schreibweise und den erklärten Vertrag.';
+    rpPractice.feedback=task.type==='gap'
+      ?correct+' / '+task.answers.length+' Antworten stimmen. Rot markiert: Antwort '+wrong.join(', ')+'. '+task.hint
+      :correct+' / '+task.answers.length+' Ergänzungen stimmen. Rot markiert: Ergänzung '+wrong.join(', ')+'. '+task.hint+' Prüfe Schreibweise und den erklärten Vertrag.';
   }
   renderContent();
   rpPracticeCelebrate();
@@ -495,12 +630,12 @@ function rpRenderPractice(){
     h+=rpEditorHtml(task,key);
     h+='<p class="gp-note">'+(task.type==='run'?'Isolierter Worker ohne Zugriff auf den Lernstand; '+((task.timeoutMs||2000)/1000)+' Sekunden Zeitlimit. Keine Secrets eingeben.':'Geprüft wird die Struktur deines Codes mit Regeln, nichts wird ausgeführt. Fehlerstellen werden rot markiert, auch schon beim Weitertippen.')+'</p>';
   }else{
-    h+='<p><strong>Ergänzungsaufgabe · keine Laufzeit</strong></p><pre class="gp-code">';
+    h+='<p><strong>'+(task.type==='gap'?(task.numeric?'Rechenaufgabe':'Zuordnungsaufgabe')+' · Antwort eintragen oder auswählen':'Ergänzungsaufgabe · keine Laufzeit')+'</strong></p><pre class="gp-code">';
     var bad=rpPractice.gapBad[key]||[];
-    task.code.split(/(\[\[\d+\]\])/g).forEach(function(part){var m=part.match(/^\[\[(\d+)\]\]$/);h+=m?'<input aria-label="Codeergänzung '+(+m[1]+1)+'" data-rp-gap="'+m[1]+'" value="'+esc((rpPractice.answers[key]||[])[+m[1]]||'')+'" spellcheck="false" autocomplete="off"'+(bad[+m[1]]?' class="gp-bad" aria-invalid="true"':'')+' data-oninput="rpPracticeStoreDraft()">':esc(part);});
+    task.code.split(/(\[\[\d+\]\])/g).forEach(function(part){var m=part.match(/^\[\[(\d+)\]\]$/);h+=m?rpGapFieldHtml(task,+m[1],(rpPractice.answers[key]||[])[+m[1]]||'',bad[+m[1]]):esc(part);});
     h+='</pre>';
   }
-  h+='<div class="gp-actions"><button class="check-btn" '+(rpPractice.busy?'disabled':'')+' data-onclick="rpPracticeCheck()">'+(task.type==='run'?'Code ausführen & prüfen':task.type==='write'?'Code prüfen':'Ergänzung prüfen')+'</button><button class="ex-btn" data-onclick="rpPracticeHint(false)">Hinweis</button><button class="ex-btn" data-onclick="rpPracticeHint(true)">Lösung ansehen</button></div>';
+  h+='<div class="gp-actions"><button class="check-btn" '+(rpPractice.busy?'disabled':'')+' data-onclick="rpPracticeCheck()">'+(task.type==='run'?'Code ausführen & prüfen':task.type==='write'?'Code prüfen':task.type==='gap'?'Antworten prüfen':'Ergänzung prüfen')+'</button><button class="ex-btn" data-onclick="rpPracticeHint(false)">Hinweis</button><button class="ex-btn" data-onclick="rpPracticeHint(true)">Lösung ansehen</button></div>';
   if(rpPractice.hints[key])h+='<p><strong>Hinweis:</strong> '+esc(task.hint)+'</p>';
   if(rpPractice.solutions[key])h+='<details open><summary>Lösung und Begründung</summary><pre>'+esc(task.solution||task.answers.map(function(a){return a[0];}).join('\n'))+'</pre><p>'+esc(task.why)+'</p></details>';
   h+=rpWinHtml(key,rpPractice.index===tasks.length-1);
@@ -514,9 +649,25 @@ function rpRenderPractice(){
     rpPracticeStop?.();renderBase.apply(this,arguments);
     var lesson=rpCatalog.lessons.find(function(l){return l.id===state.currentId;});
     var applicable=rpPracticeTracks().filter(function(t){return rpPracticeAllowed(t)&&(!lesson||rpLessonPaths[lesson.id]===t.path);});
-    if((lesson||['intro','heute'].includes(state.currentId))&&applicable.length){
-      var host=document.getElementById('content');host.querySelector('#gp-entry')?.remove();
-      host.insertAdjacentHTML('beforeend','<section id="gp-entry" class="callout"><h2>Jetzt selbst ausprobieren</h2><p>Kurze geführte Codeaufgaben mit Hinweisen und direktem Feedback, dazu schwere Werkstattaufgaben mit mehr eigenem Code. Aufgabenpool passend zu deinem Lernpfad – nicht für jede Lektion eine eigene neue Übung.</p><button class="start-btn" data-onclick="selectLesson(\'guided\')">Codewerkstatt öffnen</button></section>');
+    var host=document.getElementById('content');
+    if(lesson)rpRememberLesson(lesson.id);
+    if(['intro','heute'].includes(state.currentId))rpResumeInsert(host);
+    if(lesson&&!lessonById(lesson.id)?.lazy){
+      /* Der Aufgabenindex lädt beim ersten Lektionsaufruf nach; bis dahin bleibt der Platz leer statt eines allgemeinen Kastens. */
+      var place=function(){
+        if(state.currentId!==lesson.id)return;
+        host.querySelector('#gp-entry')?.remove();
+        /* Nach dem Lektionstext, vor Videos, Werkzeugen und Kurz-Check. */
+        var html=rpLessonPracticeHtml(lesson.id),anchor=host.querySelector('.rp-videos, .lw, .quiz, .nav-buttons');
+        if(anchor)anchor.insertAdjacentHTML('beforebegin',html);else host.insertAdjacentHTML('beforeend',html);
+        rpVideoPracticeInsert(host);
+        rpLessonOutline(host);
+      };
+      if(window.RP_PRACTICE_INDEX)place();
+      else rpLoadScriptOnce('assets/practice-index-data.js').then(place,function(){});
+    }else if(['intro','heute'].includes(state.currentId)&&applicable.length){
+      host.querySelector('#gp-entry')?.remove();
+      host.insertAdjacentHTML('beforeend','<section id="gp-entry" class="callout"><h2>Jetzt selbst ausprobieren</h2><p>Kurze geführte Codeaufgaben mit Hinweisen und direktem Feedback, dazu Werkstattaufgaben mit mehr eigenem Code – passend zu deinem Lernpfad.</p><button class="start-btn" data-onclick="selectLesson(\'guided\')">Codewerkstatt öffnen</button></section>');
     }
   };
   var sideBase=renderSidebar;

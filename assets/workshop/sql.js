@@ -2,7 +2,7 @@
 (function(){
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
 var tasks=[
-  {id:'sql-w1',modules:['m7'],level:'schwer',type:'write',language:'sql',rows:14,
+  {id:'sql-w1',modules:['m7'],lesson:'m7-l3',level:'schwer',type:'write',language:'sql',rows:14,
     title:'Besitzer ohne Aufgaben finden',
     text:'Schreibe eine Abfrage, die alle Besitzer ausgibt, die noch keine einzige Aufgabe haben.',
     details:['users(id, name), tasks(id, owner_id, title, done).','Ausgabe: id und name, alphabetisch nach name sortiert.','Löse es mit LEFT JOIN … IS NULL oder mit NOT EXISTS.'],
@@ -19,7 +19,7 @@ var tasks=[
     solution:L('SELECT u.id, u.name','FROM users AS u','LEFT JOIN tasks AS t ON t.owner_id = u.id','WHERE t.id IS NULL','ORDER BY u.name;'),
     hint:'Ein LEFT JOIN behält jeden Besitzer. Wo keine Aufgabe passt, sind die Spalten der Aufgabe NULL.',
     why:'„Gibt es nicht“ ist eine der häufigsten Fragen an Daten. Anti-Joins lösen sie ohne die NULL-Fallen von NOT IN.'},
-  {id:'sql-w2',modules:['abap-m3', 'java-m3'],level:'schwer',type:'write',language:'sql',rows:18,
+  {id:'sql-w2',modules:['abap-m3', 'java-m3'],lesson:'abap-m3-l1',level:'schwer',type:'write',language:'sql',rows:18,
     title:'Daten sicher ändern',
     text:'Schreibe ein Skript mit einer Transaktion, die zwei Aufgaben anlegt, die Aufgaben des Besitzers 7 abschließt und alte erledigte Aufgaben löscht.',
     details:['tasks(id, owner_id, title, done, created_at).','Starte eine Transaktion (START TRANSACTION), schließe sie mit COMMIT.','Zwei INSERT INTO tasks (owner_id, title) VALUES … mit ausdrücklicher Spaltenliste.','UPDATE tasks SET done = 1 für alle offenen Aufgaben von owner_id = 7.','DELETE FROM tasks für erledigte Aufgaben, die vor 2026-01-01 angelegt wurden.','UPDATE und DELETE ohne WHERE sind gefährlich: Jede Anweisung bekommt eine Bedingung.'],
@@ -40,7 +40,7 @@ var tasks=[
 ];
 W.add('sql',tasks);
 W.add('sql',[
-{id:'sql-w3',modules:['m5','m6'],level:'schwer',type:'write',language:'sql',rows:30,
+{id:'sql-w3',modules:['m5','m6'],lesson:'m6-l2',level:'schwer',type:'write',language:'sql',rows:30,
   title:'Tabelle normalisieren (3. Normalform)',
   text:'Gegeben ist die unnormalisierte Tabelle bestellung(bestell_id, kunde_name, kunde_ort, produkt_name, produkt_preis_cent, menge). Zerlege sie in vier Tabellen der dritten Normalform.',
   details:['kunde(kunde_id, name, ort) mit Primärschlüssel kunde_id.','produkt(produkt_id, name, preis_cent) mit Primärschlüssel produkt_id.','bestellung(bestell_id, kunde_id) mit Primärschlüssel bestell_id und Fremdschlüssel auf kunde.','bestellposition(bestell_id, produkt_id, menge) mit zusammengesetztem Primärschlüssel (bestell_id, produkt_id) und Fremdschlüsseln auf bestellung und produkt.','Kein Name, Ort oder Preis darf in bestellung oder bestellposition stehen (sonst wiederholen sich Daten). Schreibe nur CREATE TABLE-Anweisungen (MariaDB).'],
@@ -61,4 +61,151 @@ W.add('sql',[
   hint:'Jede Tatsache steht genau einmal: Kundenname nur beim Kunden, Preis nur beim Produkt. Die Verbindung läuft über Fremdschlüssel.',
   why:'Die dritte Normalform vermeidet Anomalien: Ändert sich ein Preis oder Ort, wird er an einer Stelle geändert. Die Positionstabelle löst die n:m-Beziehung zwischen Bestellung und Produkt auf.'}
 ]);
+var tasks_sql=[
+  {id:'sql-x1',modules:['m7'],lesson:'m7-l1',level:'leicht',type:'write',language:'sql',rows:8,
+    title:'Nachbestellliste für Lagerplatz B2',
+    text:'Im Lager sollen alle Artikel vom Lagerplatz B2 nachbestellt werden, deren Bestand unter 10 Stück liegt. Der Lagerist braucht nur Bezeichnung und Bestand, den Lagerplatz kennt er ja schon.',
+    details:['Tabelle: artikel(artikel_id, bezeichnung, bestand, lagerort).','Ausgabe: bezeichnung und bestand, aber nicht lagerort. „Unter 10“ heißt echt kleiner als 10.','Der kleinste Bestand steht oben.'],
+    starter:L('-- Schreibe hier deine SELECT-Abfrage','',''),
+    rules:[
+      need('SELECT bezeichnung, bestand FROM artikel',/\bSELECT\s+(?:(?:\w+\.)?bezeichnung\s*,\s*(?:\w+\.)?bestand|(?:\w+\.)?bestand\s*,\s*(?:\w+\.)?bezeichnung)\s+FROM\s+artikel\b/i),
+      need('Bedingung lagerort = \'B2\'',/\blagerort\s*=\s*(['"])B2\1/i,/\bFROM\s+artikel\b/i),
+      need('Bedingung bestand < 10',/\bbestand\s*(?:<\s*10|<=\s*9)\b|\b(?:10\s*>|9\s*>=)\s*bestand\b/i,/\bFROM\s+artikel\b/i),
+      need('beide Bedingungen mit AND in WHERE',/\bWHERE\b[^;]*\bAND\b/i,/\bFROM\s+artikel\b/i),
+      need('ORDER BY bestand (aufsteigend)',/\bORDER\s+BY\s+(?:\w+\.)?bestand\b/i,/\bFROM\s+artikel\b/i),
+      bad(/\bSELECT\s+\*/i,'Keine Sternabfrage: Nenne genau die zwei gewünschten Spalten.'),
+      bad(/\bSELECT\b(?:(?!\bFROM\b)[^;])*\blagerort\b/i,'lagerort steht nur in der Bedingung. In der Ausgabe ist die Spalte nicht gewünscht.'),
+      bad(/\bbestand\s*<=\s*10\b/i,'„Unter 10“ heißt echt kleiner. Mit <= käme auch ein Bestand von genau 10 auf die Liste.'),
+      bad(/\bORDER\s+BY\s+(?:\w+\.)?bestand\s+DESC\b/i,'DESC sortiert absteigend. Der kleinste Bestand soll oben stehen.'),
+      bad(/\bWHERE\b[^;]*\bOR\b/i,'Beide Bedingungen müssen zugleich gelten: AND, nicht OR.')
+    ],
+    solution:L('SELECT bezeichnung, bestand','FROM artikel','WHERE lagerort = \'B2\'','  AND bestand < 10','ORDER BY bestand;'),
+    hint:'Trenne Zeilen und Spalten: WHERE wählt die Artikel aus, SELECT bestimmt, was davon angezeigt wird. Eine Spalte darf im WHERE stehen, ohne im SELECT zu stehen.',
+    why:'Die Klauselreihenfolge SELECT … FROM … WHERE … ORDER BY ist fest. Dass eine Filterspalte nicht ausgegeben wird, ist eine typische Prüfungsfalle: SELECT * wäre hier falsch. ORDER BY ohne Zusatz sortiert aufsteigend. Prüfe manuell: Lege in MariaDB drei Artikel in B2 mit Bestand 3, 10 und 12 an und einen in A1 mit Bestand 2. Nur der Artikel mit Bestand 3 erscheint.'},
+  {id:'sql-x2',modules:['m7'],lesson:'m7-l2',level:'leicht',type:'write',language:'sql',rows:6,
+    title:'Wie viele Kunden warten auf den Support?',
+    text:'Die Teamleitung im Support fragt: Wie viele verschiedene Kunden haben gerade mindestens ein offenes Ticket? Ein Kunde mit fünf offenen Tickets zählt einmal.',
+    details:['Tabelle: ticket(ticket_id, kunde_id, status, erstellt_am). Offene Tickets haben status = \'offen\'.','Ausgabe: genau eine Zahl mit dem Namen anzahl_kunden.'],
+    starter:L('SELECT COUNT(*) AS anzahl_kunden','FROM ticket','WHERE status = \'offen\';'),
+    rules:[
+      need('COUNT(DISTINCT kunde_id)',/\bCOUNT\s*\(\s*DISTINCT\s+(?:\w+\.)?kunde_id\s*\)/i,/\bCOUNT\b/i),
+      need('Alias anzahl_kunden',/\)\s+(?:AS\s+)?anzahl_kunden\b/i),
+      need('FROM ticket',/\bFROM\s+ticket\b/i),
+      need('WHERE status = \'offen\'',/\bWHERE\s+(?:\w+\.)?status\s*=\s*(['"])offen\1/i),
+      bad(/\bCOUNT\s*\(\s*(?:\*|(?:\w+\.)?(?:kunde_id|ticket_id))\s*\)/i,'So zählst du Tickets, nicht Kunden. Ein Kunde mit fünf Tickets würde fünfmal gezählt.'),
+      bad(/\bGROUP\s+BY\b/i,'Gefragt ist eine einzige Zahl. GROUP BY würde eine Zeile je Kunde liefern.'),
+      bad(/\bHAVING\b/i,'Der Status gehört zu einzelnen Zeilen. Filtere ihn mit WHERE, nicht mit HAVING.'),
+      bad(/\bSUM\s*\(/i,'SUM addiert Werte. Gezählt werden hier verschiedene Kunden.')
+    ],
+    solution:L('SELECT COUNT(DISTINCT kunde_id) AS anzahl_kunden','FROM ticket','WHERE status = \'offen\';'),
+    hint:'Frag dich: Zähle ich Zeilen oder verschiedene Dinge? Steht „Anzahl der Kunden“ in der Frage, brauchst du fast immer DISTINCT.',
+    why:'COUNT(*) zählt Zeilen, also Tickets. COUNT(DISTINCT kunde_id) zählt jeden Kunden nur einmal. Das ist der Unterschied zwischen „wie viele Vorgänge“ und „wie viele Personen“. Prüfe manuell: Lege zwei offene Tickets für Kunde 1 und eins für Kunde 2 an. COUNT(*) liefert 3, deine Abfrage 2.'},
+  {id:'sql-x3',modules:['m7'],lesson:'m7-l4',level:'leicht',type:'write',language:'sql',rows:8,
+    title:'Neuzulassungen im März ohne Garage',
+    text:'Eine Kfz-Versicherung will Kunden einen Garagenrabatt anbieten. Gesucht sind alle Fahrzeuge, die im März 2025 zugelassen wurden. Fahrzeuge, die bereits in einer Garage stehen, sollen nicht angezeigt werden.',
+    details:['Tabelle: fahrzeug(fahrzeug_id, kennzeichen, zulassung, garage). zulassung ist ein DATE, garage ein BOOLEAN.','Ausgabe: nur kennzeichen.','„Im März 2025“ sind zwei Bedingungen: Jahr und Monat. Nutze YEAR() und MONTH().'],
+    starter:L('SELECT kennzeichen','FROM fahrzeug','WHERE MONTH(zulassung) = 3','  AND garage = TRUE;'),
+    rules:[
+      need('Jahr 2025 und Monat 3 prüfen',/^(?=[\s\S]*\bYEAR\s*\(\s*(?:\w+\.)?zulassung\s*\)\s*=\s*2025\b)(?=[\s\S]*\bMONTH\s*\(\s*(?:\w+\.)?zulassung\s*\)\s*=\s*0?3\b)|\bzulassung\s+BETWEEN\s+(['"])2025-03-01\1\s+AND\s+(['"])2025-03-31\2/i,/\bWHERE\b/i),
+      need('nur Fahrzeuge ohne Garage',/\bgarage\s*(?:=\s*(?:FALSE|0)\b|IS\s+FALSE\b|(?:<>|!=)\s*(?:TRUE|1)\b)|\bNOT\s+(?:\w+\.)?garage\b/i,/\bgarage\b/i),
+      need('SELECT kennzeichen FROM fahrzeug',/\bSELECT\s+(?:\w+\.)?kennzeichen\s+FROM\s+fahrzeug\b/i),
+      bad(/(?<!\bNOT\s+)\bgarage\s*(?:=\s*(?:TRUE|1)\b|IS\s+TRUE\b)/i,'Verneinung umgedreht: Fahrzeuge mit Garage sollen gerade NICHT erscheinen.'),
+      bad(/\bSELECT\s+\*/i,'Keine Sternabfrage: Gefragt ist nur das Kennzeichen.'),
+      bad(/\bWHERE\b[^;]*\bOR\b/i,'Alle Bedingungen müssen zugleich gelten: AND, nicht OR.'),
+      bad(/\bMONTH\s*\([^)]*\)\s*=\s*(['"])[^'"]*[A-Za-zä][^'"]*\1/i,'MONTH() liefert eine Zahl von 1 bis 12, keinen Monatsnamen.')
+    ],
+    solution:L('SELECT kennzeichen','FROM fahrzeug','WHERE YEAR(zulassung) = 2025','  AND MONTH(zulassung) = 3','  AND garage = FALSE;'),
+    hint:'Formuliere den Satz zuerst positiv um: „Zeige nur Fahrzeuge ohne Garage.“ Und prüfe, ob „März“ ohne Jahr auch 2024 und 2026 trifft.',
+    why:'Nur MONTH() = 3 würde jeden März aller Jahre treffen. Die Verneinung „sollen nicht angezeigt werden“ wird zu garage = FALSE; wer TRUE schreibt, liefert genau das Gegenteil. Prüfe manuell: Lege Fahrzeuge vom 15.03.2024, 15.03.2025 mit und ohne Garage an. Nur das Fahrzeug von 2025 ohne Garage erscheint.'},
+  {id:'sql-x4',modules:['m5'],lesson:'m5-l4',level:'leicht',type:'write',language:'sql',rows:16,
+    title:'Mitarbeitende einer Abteilung zuordnen',
+    text:'Im Personalsystem gilt: Eine Abteilung hat viele Mitarbeitende, jede Person gehört zu genau einer Abteilung. Die Tabelle mitarbeiter weiß bisher nichts von ihrer Abteilung. Setze die 1:n-Beziehung um.',
+    details:['Der Fremdschlüssel kommt auf die n-Seite. Ergänze in mitarbeiter die Spalte abt_nr INT NOT NULL („genau eine“ heißt: Pflicht).','Ergänze FOREIGN KEY (abt_nr) REFERENCES abteilung (abt_nr). Die Tabelle abteilung bleibt unverändert (MariaDB).'],
+    starter:L('CREATE TABLE abteilung (','  abt_nr INT NOT NULL,','  bezeichnung VARCHAR(80) NOT NULL,','  PRIMARY KEY (abt_nr)',');','','CREATE TABLE mitarbeiter (','  pers_nr INT NOT NULL,','  name VARCHAR(100) NOT NULL,','  PRIMARY KEY (pers_nr)',');'),
+    rules:[
+      need('Spalte abt_nr INT NOT NULL in mitarbeiter',/CREATE\s+TABLE\s+mitarbeiter\b[^;]*\babt_nr\s+INT(?:EGER)?\b[^,;]*\bNOT\s+NULL\b/i,/CREATE\s+TABLE\s+mitarbeiter\b/i),
+      need('Fremdschlüssel abt_nr auf abteilung (abt_nr)',/CREATE\s+TABLE\s+mitarbeiter\b[^;]*FOREIGN\s+KEY\s*(?:\w+\s*)?\(\s*abt_nr\s*\)\s*REFERENCES\s+abteilung\s*\(\s*abt_nr\s*\)/i,/CREATE\s+TABLE\s+mitarbeiter\b/i),
+      need('Primärschlüssel pers_nr bleibt',/CREATE\s+TABLE\s+mitarbeiter\b[^;]*(?:PRIMARY\s+KEY\s*\(\s*pers_nr\s*\)|\bpers_nr\s+INT(?:EGER)?\b[^,;]*PRIMARY\s+KEY)/i),
+      need('Primärschlüssel abt_nr in abteilung bleibt',/CREATE\s+TABLE\s+abteilung\b[^;]*(?:PRIMARY\s+KEY\s*\(\s*abt_nr\s*\)|\babt_nr\s+INT(?:EGER)?\b[^,;]*PRIMARY\s+KEY)/i),
+      bad(/CREATE\s+TABLE\s+abteilung\b[^;]*\bpers_nr\b/i,'Der Fremdschlüssel gehört auf die n-Seite. Eine Abteilung kann nicht in einer Spalte viele Personen speichern.'),
+      bad(/CREATE\s+TABLE\s+mitarbeiter\b[^;]*\bbezeichnung\b/i,'Die Bezeichnung steht schon in abteilung. In mitarbeiter würde sie sich wiederholen.'),
+      bad(/CREATE\s+TABLE\s+mitarbeiter\b[^;]*\babt_nr\s+INT(?:EGER)?\s+(?:NULL|DEFAULT\s+NULL)\b/i,'„Genau eine Abteilung“ ist Pflicht: abt_nr braucht NOT NULL.')
+    ],
+    solution:L('CREATE TABLE abteilung (','  abt_nr INT NOT NULL,','  bezeichnung VARCHAR(80) NOT NULL,','  PRIMARY KEY (abt_nr)',');','','CREATE TABLE mitarbeiter (','  pers_nr INT NOT NULL,','  name VARCHAR(100) NOT NULL,','  abt_nr INT NOT NULL,','  PRIMARY KEY (pers_nr),','  FOREIGN KEY (abt_nr) REFERENCES abteilung (abt_nr)',');'),
+    hint:'Lies die Kardinalität von der Seite, die viele hat: Jede Person kennt genau eine Abteilung. Also trägt jede Person die Abteilungsnummer.',
+    why:'Bei 1:n wandert der Primärschlüssel der 1-Seite als Fremdschlüssel in die n-Seite. NOT NULL setzt das „genau eine“ um, „höchstens eine“ würde NULL erlauben. Der Fremdschlüssel verhindert Personen in Abteilungen, die es nicht gibt. Prüfe manuell: In MariaDB scheitert INSERT INTO mitarbeiter (pers_nr, name, abt_nr) VALUES (1, \'Ada\', 99) mit einem Fremdschlüsselfehler, solange es Abteilung 99 nicht gibt.'}
+,
+  {id:'sql-x5',modules:['m7'],lesson:'m7-l3',level:'mittel',type:'write',language:'sql',rows:10,
+    title:'Kursbelegung mit leeren Kursen',
+    text:'Die Volkshochschule plant das Herbstsemester. Für jeden Kurs soll die Zahl der Anmeldungen erscheinen, auch für Kurse, für die sich noch niemand angemeldet hat. Die zeigen dann 0.',
+    details:['Tabellen: kurs(kurs_id, titel), anmeldung(anmeldung_id, kurs_id, teilnehmer_id).','Ausgabe: titel und die Anzahl als anzahl, sortiert nach anzahl absteigend.','Zähle eine Spalte der rechten Tabelle, nicht alle Zeilen: Ein Kurs ohne Anmeldung hat trotzdem eine Zeile mit NULL.'],
+    starter:L('SELECT k.titel, COUNT(*) AS anzahl','FROM kurs AS k','INNER JOIN anmeldung AS a ON a.kurs_id = k.kurs_id','GROUP BY k.titel;'),
+    rules:[
+      need('LEFT JOIN anmeldung',/\bFROM\s+kurs\b[\s\S]*\bLEFT\s+(?:OUTER\s+)?JOIN\s+anmeldung\b|\bFROM\s+anmeldung\b[\s\S]*\bRIGHT\s+(?:OUTER\s+)?JOIN\s+kurs\b/i,/\bJOIN\b/i),
+      need('verbindet über kurs_id',/\bON\s+(?:\w+\.)?kurs_id\s*=\s*(?:\w+\.)?kurs_id\b/i,/\bJOIN\b/i),
+      need('zählt eine Spalte von anmeldung, z. B. COUNT(a.anmeldung_id)',/\bCOUNT\s*\(\s*(?:a\.|anmeldung\.)(?:anmeldung_id|kurs_id|teilnehmer_id)\s*\)\s+(?:AS\s+)?anzahl\b/i,/\bCOUNT\b/i),
+      need('GROUP BY über den Kurs',/\bGROUP\s+BY\s+(?:\w+\.)?(?:kurs_id|titel)\b/i),
+      need('ORDER BY anzahl DESC',/\bORDER\s+BY\s+(?:anzahl|COUNT\s*\([^)]*\))\s+DESC\b/i),
+      bad(/\bINNER\s+JOIN\b|(?<!\b(?:LEFT|RIGHT|OUTER|CROSS|NATURAL)\s+)\bJOIN\s+anmeldung\b/i,'Ein INNER JOIN wirft Kurse ohne Anmeldung heraus. Gefragt sind alle Kurse.'),
+      bad(/\bCOUNT\s*\(\s*\*\s*\)/i,'COUNT(*) zählt auch die NULL-Zeile des LEFT JOIN: Ein leerer Kurs zeigt dann 1 statt 0.'),
+      bad(/\bWHERE\b[^;]*\b(?:a|anmeldung)\.\w+/i,'Eine Bedingung auf die rechte Tabelle in WHERE macht aus dem LEFT JOIN wieder einen INNER JOIN.')
+    ],
+    solution:L('SELECT k.titel, COUNT(a.anmeldung_id) AS anzahl','FROM kurs AS k','LEFT JOIN anmeldung AS a ON a.kurs_id = k.kurs_id','GROUP BY k.kurs_id, k.titel','ORDER BY anzahl DESC;'),
+    hint:'Zwei Stellen: Welcher JOIN behält Kurse ohne Partner? Und was zählt COUNT(*) in einer Zeile, deren rechte Seite nur aus NULL besteht?',
+    why:'Der LEFT JOIN behält jeden Kurs, bei leeren Kursen sind die Spalten von anmeldung NULL. COUNT(spalte) überspringt NULL und liefert 0, COUNT(*) zählt die Zeile mit und liefert 1. Die Gruppierung über kurs_id trennt auch zwei Kurse mit gleichem Titel. Prüfe manuell: Lege einen Kurs ohne Anmeldung an. Er erscheint mit 0 ganz unten.'},
+  {id:'sql-x6',modules:['m7'],lesson:'m7-l5',level:'mittel',type:'write',language:'sql',rows:8,
+    title:'Praktikant darf im Lager nur lesen',
+    text:'Der Praktikant im Lager hat beim Einrichten zu viele Rechte bekommen und konnte versehentlich Artikel löschen. Ab sofort soll er die Tabelle artikel nur noch lesen dürfen.',
+    details:['Benutzer: \'praktikant\'@\'localhost\', Tabelle: lager.artikel (MariaDB).','Entziehe INSERT, UPDATE und DELETE mit REVOKE. Vergib danach SELECT mit GRANT.','Gib nur Rechte auf genau diese Tabelle, nicht auf die ganze Datenbank.'],
+    starter:L('-- DCL: Rechte anpassen','',''),
+    rules:[
+      need('REVOKE INSERT, UPDATE, DELETE ON lager.artikel FROM praktikant',/\bREVOKE\s+(?=[^;]*\bINSERT\b)(?=[^;]*\bUPDATE\b)(?=[^;]*\bDELETE\b)[\w\s,]+\bON\s+(?:TABLE\s+)?`?lager`?\.`?artikel`?\s+FROM\s+['"`]praktikant['"`]@['"`]localhost['"`]/i),
+      need('GRANT SELECT ON lager.artikel TO praktikant',/\bGRANT\s+SELECT\s+ON\s+(?:TABLE\s+)?`?lager`?\.`?artikel`?\s+TO\s+['"`]praktikant['"`]@['"`]localhost['"`]/i),
+      bad(/\bGRANT\s+ALL\b/i,'ALL PRIVILEGES ist das Gegenteil von „nur lesen“. Vergib nur SELECT.'),
+      bad(/\bGRANT\b[^;]*\b(?:INSERT|UPDATE|DELETE|DROP|ALTER)\b[^;]*\bON\b/i,'Ein Leserecht ist SELECT. Schreibrechte gehören nicht in das GRANT.'),
+      bad(/\bON\s+(?:`?lager`?\.)?\*/i,'lager.* oder *.* gilt für alle Tabellen. Beschränke das Recht auf lager.artikel.'),
+      bad(/\bWITH\s+GRANT\s+OPTION\b/i,'Mit WITH GRANT OPTION dürfte der Praktikant Rechte an andere weitergeben.'),
+      bad(/\b(?:DROP|DELETE\s+FROM|TRUNCATE)\b/i,'Rechte steuerst du mit DCL (GRANT/REVOKE), nicht durch Löschen von Benutzern oder Daten.')
+    ],
+    solution:L('REVOKE INSERT, UPDATE, DELETE ON lager.artikel FROM \'praktikant\'@\'localhost\';','GRANT SELECT ON lager.artikel TO \'praktikant\'@\'localhost\';'),
+    hint:'GRANT vergibt, REVOKE entzieht. Beide nennen das Recht, das Objekt nach ON und den Benutzer nach TO beziehungsweise FROM.',
+    why:'GRANT und REVOKE gehören zur DCL, nicht zur DML: Sie ändern Rechte, keine Daten. Das Prinzip der geringsten Rechte vergibt nur, was die Aufgabe braucht. Prüfe manuell: SHOW GRANTS FOR \'praktikant\'@\'localhost\'; zeigt nur noch SELECT auf lager.artikel. Ein DELETE als Praktikant scheitert mit „command denied“.'},
+  {id:'sql-x7',modules:['m6'],lesson:'m6-l2',level:'mittel',type:'write',language:'sql',rows:20,
+    title:'Kursbelegung in die 2. Normalform bringen',
+    text:'In der Notenverwaltung der Berufsschule steht in jeder Belegung auch der Kurstitel. Wird ein Titel geändert, bleiben alte Zeilen falsch. Zerlege belegung so, dass sie die 2. Normalform erfüllt.',
+    details:['Ausgangslage: belegung(matr_nr, kurs_nr, kurs_titel, note) mit Primärschlüssel (matr_nr, kurs_nr). kurs_titel hängt nur von kurs_nr ab.','Lege kurs(kurs_nr, titel) mit Primärschlüssel kurs_nr an.','belegung behält matr_nr, kurs_nr und note, den zusammengesetzten Primärschlüssel und bekommt einen Fremdschlüssel auf kurs. Lege kurs vor belegung an.'],
+    starter:L('CREATE TABLE belegung (','  matr_nr INT NOT NULL,','  kurs_nr INT NOT NULL,','  kurs_titel VARCHAR(100) NOT NULL,','  note DECIMAL(2,1),','  PRIMARY KEY (matr_nr, kurs_nr)',');'),
+    rules:[
+      need('CREATE TABLE kurs mit kurs_nr, titel und Primärschlüssel kurs_nr',/CREATE\s+TABLE\s+kurs\b[^;]*\btitel\b[^;]*(?:PRIMARY\s+KEY\s*\(\s*kurs_nr\s*\))|CREATE\s+TABLE\s+kurs\b[^;]*\bkurs_nr\s+INT(?:EGER)?\b[^,;]*PRIMARY\s+KEY[^;]*\btitel\b/i),
+      need('belegung behält den zusammengesetzten Primärschlüssel',/CREATE\s+TABLE\s+belegung\b[^;]*PRIMARY\s+KEY\s*\(\s*matr_nr\s*,\s*kurs_nr\s*\)/i,/CREATE\s+TABLE\s+belegung\b/i),
+      need('belegung behält note',/CREATE\s+TABLE\s+belegung\b[^;]*\bnote\b/i),
+      need('Fremdschlüssel kurs_nr auf kurs (kurs_nr)',/CREATE\s+TABLE\s+belegung\b[^;]*FOREIGN\s+KEY\s*(?:\w+\s*)?\(\s*kurs_nr\s*\)\s*REFERENCES\s+kurs\s*\(\s*kurs_nr\s*\)/i,/CREATE\s+TABLE\s+belegung\b/i),
+      need('kurs wird vor belegung angelegt',/CREATE\s+TABLE\s+kurs\b[\s\S]*CREATE\s+TABLE\s+belegung\b/i),
+      bad(/CREATE\s+TABLE\s+belegung\b[^;]*\b(?:kurs_)?titel\b/i,'Der Titel hängt nur von kurs_nr ab, also nur von einem Teil des Schlüssels. Er gehört in kurs.'),
+      bad(/CREATE\s+TABLE\s+kurs\b[^;]*\b(?:note|matr_nr)\b/i,'Note und Matrikelnummer hängen vom ganzen Schlüssel ab. Sie bleiben in belegung.'),
+      bad(/CREATE\s+TABLE\s+belegung\b[^;]*PRIMARY\s+KEY\s*\(\s*(?:matr_nr|kurs_nr)\s*\)/i,'Eine Person belegt mehrere Kurse. Erst beide Spalten zusammen identifizieren eine Belegung.')
+    ],
+    solution:L('CREATE TABLE kurs (','  kurs_nr INT NOT NULL,','  titel VARCHAR(100) NOT NULL,','  PRIMARY KEY (kurs_nr)',');','','CREATE TABLE belegung (','  matr_nr INT NOT NULL,','  kurs_nr INT NOT NULL,','  note DECIMAL(2,1),','  PRIMARY KEY (matr_nr, kurs_nr),','  FOREIGN KEY (kurs_nr) REFERENCES kurs (kurs_nr)',');'),
+    hint:'Frag bei jedem Nichtschlüsselattribut: Brauche ich den ganzen Schlüssel, um es zu bestimmen? Für den Titel reicht kurs_nr allein.',
+    why:'Die 2. Normalform verlangt, dass jedes Nichtschlüsselattribut vom ganzen zusammengesetzten Schlüssel abhängt. Die Note braucht Person und Kurs, der Titel nur den Kurs. Steht er in kurs, gibt es keine Änderungsanomalie mehr. Prüfe manuell: Ändere in MariaDB einen Kurstitel mit einem einzigen UPDATE kurs und frage die Belegungen per JOIN ab. Alle zeigen den neuen Titel.'},
+  {id:'sql-x8',modules:['m6'],lesson:'m6-l3',level:'mittel',type:'write',language:'sql',rows:14,
+    title:'Rechnungspreis bewusst speichern',
+    text:'Ein Onlineshop erhöht zum 1. Januar seine Preise. Danach zeigen alte Rechnungen plötzlich die neuen Preise, weil die Position den Preis immer aus artikel holt. Lege die Tabelle rechnungsposition so an, dass der Verkaufspreis von damals erhalten bleibt.',
+    details:['rechnungsposition(rechnung_nr, artikel_nr, menge, einzelpreis_cent) mit Primärschlüssel (rechnung_nr, artikel_nr).','Fremdschlüssel auf rechnung (rechnung_nr) und artikel (artikel_nr). Beide Tabellen existieren schon.','einzelpreis_cent ist ein INT in Cent. Bezeichnung und aktueller Preis bleiben in artikel.'],
+    starter:L('CREATE TABLE rechnungsposition (','  rechnung_nr INT NOT NULL,','  artikel_nr INT NOT NULL,','  menge INT NOT NULL,','  PRIMARY KEY (rechnung_nr, artikel_nr)',');'),
+    rules:[
+      need('Spalte einzelpreis_cent INT NOT NULL',/CREATE\s+TABLE\s+rechnungsposition\b[^;]*\beinzelpreis_cent\s+INT(?:EGER)?\b[^,;]*\bNOT\s+NULL\b/i,/CREATE\s+TABLE\s+rechnungsposition\b/i),
+      need('zusammengesetzter Primärschlüssel (rechnung_nr, artikel_nr)',/CREATE\s+TABLE\s+rechnungsposition\b[^;]*PRIMARY\s+KEY\s*\(\s*rechnung_nr\s*,\s*artikel_nr\s*\)/i),
+      need('Fremdschlüssel auf rechnung',/CREATE\s+TABLE\s+rechnungsposition\b[^;]*FOREIGN\s+KEY\s*(?:\w+\s*)?\(\s*rechnung_nr\s*\)\s*REFERENCES\s+rechnung\s*\(\s*rechnung_nr\s*\)/i,/PRIMARY\s+KEY/i),
+      need('Fremdschlüssel auf artikel',/CREATE\s+TABLE\s+rechnungsposition\b[^;]*FOREIGN\s+KEY\s*(?:\w+\s*)?\(\s*artikel_nr\s*\)\s*REFERENCES\s+artikel\s*\(\s*artikel_nr\s*\)/i,/PRIMARY\s+KEY/i),
+      bad(/CREATE\s+TABLE\s+rechnungsposition\b[^;]*\b(?:bezeichnung|artikel_name|artikelname)\b/i,'Die Bezeichnung ist echte Redundanz: Sie sagt dasselbe wie artikel. Gespeichert wird nur der damalige Preis.'),
+      bad(/\b(?:einzel)?preis\w*\s+(?:FLOAT|DOUBLE|REAL)\b/i,'Geld bleibt in ganzen Cent (INT). Gleitkommazahlen runden.'),
+      bad(/\bALTER\s+TABLE\s+artikel\b|\bDROP\b/i,'artikel bleibt unverändert. Der aktuelle Preis gehört weiter dorthin.')
+    ],
+    solution:L('CREATE TABLE rechnungsposition (','  rechnung_nr INT NOT NULL,','  artikel_nr INT NOT NULL,','  menge INT NOT NULL,','  einzelpreis_cent INT NOT NULL,','  PRIMARY KEY (rechnung_nr, artikel_nr),','  FOREIGN KEY (rechnung_nr) REFERENCES rechnung (rechnung_nr),','  FOREIGN KEY (artikel_nr) REFERENCES artikel (artikel_nr)',');'),
+    hint:'Der Preis in artikel sagt „so viel kostet es heute“. Der Preis in der Position sagt „so viel hat es damals gekostet“. Das sind zwei verschiedene Aussagen.',
+    why:'Der gespeicherte Verkaufspreis ist keine schädliche Redundanz, sondern eine eigene fachliche Tatsache zum Zeitpunkt des Verkaufs (Historisierung). Eine Rechnung darf sich nachträglich nicht ändern. Die Bezeichnung dagegen würde nur kopiert. Prüfe manuell: Lege eine Position mit 1999 Cent an, setze danach den Artikelpreis per UPDATE auf 2499. Die Position zeigt weiter 1999.'}
+];
+W.add('sql',tasks_sql);
+W.order('sql');
 })();

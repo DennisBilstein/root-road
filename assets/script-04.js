@@ -747,7 +747,8 @@ renderTutor = function(){
     clearInterval(warten);
     setTimeout(function(){
       var z = rbHashAnsicht();
-      if(z && z !== state.currentId) selectLesson(z);
+      /* Beim Start ohne Überblendung: Sie würde die Seite rund 0,6 s lang mit einer Übergangsebene überdecken. */
+      if(z && z !== state.currentId){ window.rpOhneUebergang = true; try{ selectLesson(z); } finally { window.rpOhneUebergang = false; } }
       else if(state.currentId === 'labor') render();
       rbTutorKnopf();
     }, 250);

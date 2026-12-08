@@ -2,7 +2,7 @@
 (function(){
 var W=window.RP_WS,L=W.L,need=W.need,bad=W.bad;
 var tasks=[
-  {id:'pseudocode-w1',modules:['m1', 'abap-m1', 'java-m1'],level:'schwer',type:'write',language:'pseudocode',rows:18,
+  {id:'pseudocode-w1',modules:['m1', 'abap-m1', 'java-m1'],lesson:'m1-l4',level:'schwer',type:'write',language:'pseudocode',rows:18,
     title:'Position des Maximums finden',
     text:'Schreibe einen Algorithmus, der den Index des größten Elements einer Liste werte mit n Elementen (nullbasiert) ausgibt – und -1 bei einer leeren Liste.',
     details:['Verwende die Schreibweise des Kurses: <- für Zuweisungen, SOLANGE … ENDE, WENN … DANN … ENDEWENN, AUSGABE.','Der Anfangswert für das bisher größte Element ist Position 0. Danach werden die übrigen Positionen durchlaufen.','Achte auf die Grenze: gültige Indizes sind 0 bis n - 1.'],
@@ -23,7 +23,7 @@ var tasks=[
     solution:L('WENN n = 0 DANN','  AUSGABE -1','SONST','  maxIndex <- 0','  i <- 1','  SOLANGE i < n','    WENN werte[i] > werte[maxIndex] DANN','      maxIndex <- i','    ENDEWENN','    i <- i + 1','  ENDE','  AUSGABE maxIndex','ENDEWENN'),
     hint:'Merke dir die Position des bisher größten Werts. Vergleiche jedes weitere Element damit und aktualisiere die Position nur bei einem größeren Wert.',
     why:'Dieses Muster („bester Kandidat bisher“) steckt in Suche, Minimum, Auswahl. Wer Grenzen und Schleifenfortschritt prüft, vermeidet Off-by-one-Fehler und Endlosschleifen.'},
-  {id:'pseudocode-w2',modules:['m3'],level:'schwer',type:'write',language:'pseudocode',rows:22,
+  {id:'pseudocode-w2',modules:['m3'],lesson:'m3-l1',level:'schwer',type:'write',language:'pseudocode',rows:22,
     title:'Binäre Suche',
     text:'Schreibe die binäre Suche: In der aufsteigend sortierten Liste werte (n Elemente, nullbasiert) wird der Index von ziel gesucht. Ausgabe: Index oder -1.',
     details:['Verwende links und rechts als Grenzen, mitte als Mitte der aktuellen Spanne (DIV ist die ganzzahlige Division).','Ist werte[mitte] = ziel, merke dir mitte in gefunden und beende die Schleife über ihre Bedingung. Ist der Wert zu klein, suche rechts davon weiter, sonst links davon.','Beide Grenzen müssen sich bei jedem Schritt verändern, sonst bleibt die Suche hängen.'],
@@ -49,7 +49,7 @@ var tasks=[
 ];
 W.add('pseudocode',tasks);
 W.add('pseudocode',[
-{id:'pseudocode-w3',modules:['m4'],level:'schwer',type:'write',language:'pseudocode',rows:16,
+{id:'pseudocode-w3',modules:['m4'],lesson:'m4-l2',level:'schwer',type:'write',language:'pseudocode',rows:16,
   title:'Fehler im Algorithmus finden und beheben',
   text:'Der Algorithmus soll die Summe aller geraden Zahlen in werte[0] bis werte[n - 1] ausgeben. Er enthält vier Fehler. Finde sie mit einem Trockenlauf und korrigiere den Code.',
   details:['Der Zähler startet an der falschen Stelle.','Die Schleifenbedingung liest ein Element zu viel.','Es werden die ungeraden statt der geraden Zahlen addiert.','Der Zähler wird nie erhöht, die Schleife endet nie.','Prüfe mit werte = [4, 7, 10], n = 3: Erwartet wird die Ausgabe 14.'],
@@ -69,4 +69,128 @@ W.add('pseudocode',[
   hint:'Trockenlauf mit werte = [4, 7, 10]: Notiere i, werte[i] und summe in jeder Runde. Wo stimmt die Tabelle nicht mit dem erwarteten Ergebnis 14 überein?',
   why:'Ein Trockenlauf mit einem kleinen Beispiel deckt Off-by-one-Fehler, falsche Bedingungen und Endlosschleifen auf, bevor der Code je läuft.'}
 ]);
+var tasks_pseudocode=[
+  {id:'pseudocode-x1',modules:['m1'],lesson:'m1-l1',level:'leicht',type:'write',language:'pseudocode',rows:12,
+    title:'Rabattstaffel eindeutig machen',
+    text:'Im Onlineshop gilt: ab 200 € Bestellwert 10 % Rabatt, ab 100 € 5 %, darunter keiner. Bei einer Bestellung über 250 € gibt der Algorithmus aber nur 5 % aus. Ändere ihn so, dass für jeden Betrag genau die richtige Regel greift.',
+    details:['„Ab 200 €“ schließt 200 € ein.','Prüfe zuerst die höhere Stufe oder grenze die mittlere Stufe nach oben ab (betrag >= 100 UND betrag < 200).','Teste gedanklich mit 99, 100, 199, 200 und 250: Erwartet sind 0, 5, 5, 10 und 10.'],
+    starter:L('WENN betrag >= 100 DANN','  rabatt <- 5','SONST','  WENN betrag >= 200 DANN','    rabatt <- 10','  SONST','    rabatt <- 0','  ENDEWENN','ENDEWENN','AUSGABE rabatt'),
+    rules:[
+      need('ab 200 gibt es 10 % Rabatt',/WENN\s+betrag\s*>=\s*200\s+DANN\s+rabatt\s*(?:<-|←|:=)\s*10\b/),
+      need('5 % nur zwischen 100 und unter 200',/WENN\s+betrag\s*>=\s*200\s+DANN[\s\S]*WENN\s+betrag\s*>=\s*100\s+DANN\s+rabatt\s*(?:<-|←|:=)\s*5\b|WENN\s+betrag\s*>=\s*100\s+UND\s+betrag\s*<\s*200\s+DANN\s+rabatt\s*(?:<-|←|:=)\s*5\b|WENN\s+betrag\s*>=\s*100\s+DANN\s+rabatt\s*(?:<-|←|:=)\s*5\s+ENDEWENN\s+WENN\s+betrag\s*>=\s*200\s+DANN\s+rabatt\s*(?:<-|←|:=)\s*10\s+ENDEWENN/,/WENN\s+betrag\s*>=\s*100/),
+      need('sonst rabatt <- 0',/\brabatt\s*(?:<-|←|:=)\s*0\b/),
+      need('AUSGABE rabatt',/AUSGABE\s+rabatt\b/),
+      bad(/WENN\s+betrag\s*>=\s*100\s+DANN(?:(?!ENDEWENN)[\s\S])*?\bSONST\b(?:(?!ENDEWENN)[\s\S])*?WENN\s+betrag\s*>=\s*200\b/,'Wer 250 € bestellt, erfüllt schon „>= 100“. Der SONST-Zweig mit der 200er-Prüfung wird nie erreicht.'),
+      bad(/\bbetrag\s*>\s*(?:100|200)\b/,'„Ab 200 €“ schließt 200 € ein. Nutze >=, sonst bekommt eine Bestellung über genau 200 € nur 5 %.')
+    ],
+    solution:L('WENN betrag >= 200 DANN','  rabatt <- 10','SONST','  WENN betrag >= 100 DANN','    rabatt <- 5','  SONST','    rabatt <- 0','  ENDEWENN','ENDEWENN','AUSGABE rabatt'),
+    hint:'Von einer Verzweigung wird genau ein Zweig ausgeführt. Welcher Zweig greift bei 250 €, wenn zuerst „>= 100“ geprüft wird?',
+    why:'Ein Algorithmus muss eindeutig (determiniert) sein: Für jede Eingabe ist klar, welcher Schritt folgt. Bei überlappenden Bereichen entscheidet die Reihenfolge der Prüfungen. Die strengste Bedingung kommt deshalb zuerst. Prüfe manuell mit einem Trockenlauf für 99, 100, 199, 200 und 250. Die Ausgaben sind 0, 5, 5, 10 und 10.'},
+  {id:'pseudocode-x2',modules:['m1'],lesson:'m1-l2',level:'leicht',type:'write',language:'pseudocode',rows:8,
+    title:'Menge an der Kasse abfragen',
+    text:'Die Selbstbedienungskasse fragt nach der Stückzahl. Gültig sind 1 bis 99. Bei einer ungültigen Eingabe fragt sie erneut. Der bisherige Algorithmus prüft menge, bevor überhaupt etwas eingegeben wurde. Schreibe ihn mit einer fußgesteuerten Schleife.',
+    details:['Fußgesteuert: WIEDERHOLE … BIS bedingung. Der Rumpf läuft mindestens einmal, die Bedingung nach BIS beendet die Schleife.','Im Rumpf: AUSGABE "Menge (1 bis 99):" und EINGABE menge. Nach der Schleife: AUSGABE menge.','Nach BIS steht, wann die Eingabe gültig ist, also wann die Schleife endet.'],
+    starter:L('SOLANGE menge < 1 ODER menge > 99','  EINGABE menge','ENDE','AUSGABE menge'),
+    rules:[
+      need('WIEDERHOLE … EINGABE menge … BIS',/\b(?:WIEDERHOLE|REPEAT)\b[\s\S]*\bEINGABE\s+menge\b[\s\S]*\b(?:BIS|UNTIL)\b/),
+      need('Aufforderung mit AUSGABE vor der Eingabe',/\bAUSGABE\s+["'][^"'\n]+["'][\s\S]*\bEINGABE\s+menge\b/,/\bEINGABE\b/),
+      need('BIS gültige Menge (1 bis 99)',/\b(?:BIS|UNTIL)\b(?=[^\n]*\bmenge\s*(?:>=\s*1|>\s*0)(?!\d))(?=[^\n]*\bmenge\s*(?:<=\s*99|<\s*100)(?!\d))[^\n]*\b(?:UND|AND)\b|\b(?:BIS|UNTIL)\s+(?:NICHT|NOT)\s*\(\s*menge\s*<\s*1\s+(?:ODER|OR)\s+menge\s*>\s*99\s*\)/,/\b(?:BIS|UNTIL)\b/),
+      need('AUSGABE menge nach der Schleife',/\b(?:BIS|UNTIL)\b[^\n]*\n[\s\S]*AUSGABE\s+menge\b/),
+      bad(/\bSOLANGE\b/,'Eine kopfgesteuerte Schleife prüft menge, bevor es einen Wert gibt. Eine Eingabe prüft man fußgesteuert.'),
+      bad(/\b(?:BIS|UNTIL)\s+menge\s*<\s*1\s+(?:ODER|OR)\s+menge\s*>\s*99\b/,'Nach BIS steht die Abbruchbedingung. So endet die Schleife gerade bei einer UNGÜLTIGEN Eingabe.')
+    ],
+    solution:L('WIEDERHOLE','  AUSGABE "Menge (1 bis 99):"','  EINGABE menge','BIS menge >= 1 UND menge <= 99','AUSGABE menge'),
+    hint:'Erst eingeben, dann prüfen. Und BIS heißt „bis es passt“: Nach BIS steht die gültige Eingabe, nicht die ungültige.',
+    why:'Die fußgesteuerte Schleife läuft mindestens einmal und passt deshalb zu Eingaben. Bei SOLANGE muss man die Bedingung umkehren; bei BIS beschreibt sie das Ende. Prüfe manuell mit einem Trockenlauf und den Eingaben 0, 120 und 3: Die Kasse fragt dreimal und gibt dann 3 aus.'},
+  {id:'pseudocode-x3',modules:['m1'],lesson:'m1-l4',level:'leicht',type:'write',language:'pseudocode',rows:9,
+    title:'Warnwerte im Kühlraum zählen',
+    text:'Der Kühlraum einer Kantine misst stündlich die Temperatur und speichert sie in temp[0] bis temp[n - 1]. Der Algorithmus soll zählen, wie oft es über 7 °C warm war. Er überspringt aber den ersten Messwert und liest am Ende über die Liste hinaus.',
+    details:['Die Zählschleife läuft von 0 bis n - 1: FUER i VON 0 BIS n - 1 TUE … ENDEFUER. Eine SOLANGE-Schleife mit i < n ist ebenso richtig.','„Über 7 °C“ heißt echt größer als 7.','Prüfe mit temp = [8, 5, 7, 9], n = 4: Erwartet wird 2.'],
+    starter:L('anzahl <- 0','FUER i VON 1 BIS n TUE','  WENN temp[i] > 7 DANN','    anzahl <- anzahl + 1','  ENDEWENN','ENDEFUER','AUSGABE anzahl'),
+    rules:[
+      need('Schleife über die Indizes 0 bis n - 1',/FUER\s+i\s*(?:VON|<-|←|:=)\s*0\s+BIS\s+n\s*-\s*1\b|\bi\s*(?:<-|←|:=)\s*0\b[\s\S]*SOLANGE\s+i\s*<\s*n\b[\s\S]*\bi\s*(?:<-|←|:=)\s*i\s*\+\s*1\b/,/FUER|SOLANGE/),
+      need('anzahl <- 0',/\banzahl\s*(?:<-|←|:=)\s*0\b/),
+      need('vergleicht temp[i] > 7',/WENN\s+(?:temp\s*\[\s*i\s*\]\s*>\s*7|7\s*<\s*temp\s*\[\s*i\s*\])\s+DANN/),
+      need('anzahl <- anzahl + 1',/\banzahl\s*(?:<-|←|:=)\s*anzahl\s*\+\s*1\b/),
+      need('AUSGABE anzahl',/AUSGABE\s+anzahl\b/),
+      bad(/FUER\s+i\s*(?:VON|<-|←|:=)\s*1\b/,'Der erste Messwert hat den Index 0. Mit 1 wird temp[0] übersprungen.'),
+      bad(/\bFUER\b[^\n]*\bBIS\s+n\s*(?:TUE\b|$)|SOLANGE\s+i\s*<=\s*n\b/m,'Bei n Werten ist n kein gültiger Index mehr. Die Grenze ist n - 1.'),
+      bad(/temp\s*\[\s*i\s*\]\s*>=\s*7\b/,'„Über 7 °C“ heißt echt größer. Genau 7 °C ist noch in Ordnung.')
+    ],
+    solution:L('anzahl <- 0','FUER i VON 0 BIS n - 1 TUE','  WENN temp[i] > 7 DANN','    anzahl <- anzahl + 1','  ENDEWENN','ENDEFUER','AUSGABE anzahl'),
+    hint:'Zähle die Indizes bei n = 4 einzeln auf: 0, 1, 2, 3. Wo beginnt die Schleife, und wo endet sie?',
+    why:'Ein Array mit n Elementen hat die Indizes 0 bis n - 1. Mit 1 bis n fehlt das erste Element und das letzte liegt außerhalb. In Java oder Python bricht das Programm dann mit einem Indexfehler ab. Prüfe manuell mit einem Trockenlauf für temp = [8, 5, 7, 9]: i läuft von 0 bis 3, anzahl endet bei 2.'},
+  {id:'pseudocode-x4',modules:['m1'],lesson:'m1-l3',level:'leicht',type:'write',language:'pseudocode',rows:8,
+    title:'Quersumme der Bonnummer',
+    text:'Die Kasse eines Getränkemarkts prüft Pfandbons: Für den Prüfwert braucht sie die Quersumme der Bonnummer zahl, einer positiven ganzen Zahl. Schreibe den Algorithmus.',
+    details:['zahl MOD 10 liefert die letzte Ziffer, zahl DIV 10 schneidet sie ab.','Die Schleife läuft, solange zahl größer als 0 ist. Am Ende: AUSGABE quersumme.','Prüfe mit zahl = 4712: Erwartet wird 14.'],
+    starter:L('// Schreibe hier deinen Algorithmus','',''),
+    rules:[
+      need('quersumme <- 0',/\bquersumme\s*(?:<-|←|:=)\s*0\b/),
+      need('SOLANGE zahl > 0',/SOLANGE\s+zahl\s*(?:>\s*0|>=\s*1|<>\s*0|!=\s*0)(?!\d)/),
+      need('letzte Ziffer addieren: quersumme <- quersumme + zahl MOD 10',/\bquersumme\s*(?:<-|←|:=)\s*(?:quersumme\s*\+\s*\(?\s*zahl\s+MOD\s+10\s*\)?|\(?\s*zahl\s+MOD\s+10\s*\)?\s*\+\s*quersumme)/),
+      need('Ziffer abschneiden: zahl <- zahl DIV 10',/\bzahl\s*(?:<-|←|:=)\s*zahl\s+DIV\s+10\b/),
+      need('AUSGABE quersumme',/AUSGABE\s+quersumme\b/),
+      bad(/\bzahl\s*\/\s*10\b/,'Mit / entstehen Nachkommastellen (471,2). DIV schneidet sie ab.'),
+      bad(/\bquersumme\s*(?:<-|←|:=)[^\n]*\bzahl\s+DIV\s+10\b/,'DIV und MOD vertauscht: Addiert wird der Rest, also die letzte Ziffer.'),
+      bad(/\bzahl\s*(?:<-|←|:=)\s*zahl\s+MOD\s+10\b/,'zahl MOD 10 behält nur die letzte Ziffer. Abgeschnitten wird mit DIV.')
+    ],
+    solution:L('quersumme <- 0','SOLANGE zahl > 0','  quersumme <- quersumme + zahl MOD 10','  zahl <- zahl DIV 10','ENDE','AUSGABE quersumme'),
+    hint:'Arbeite die Zahl von hinten ab: letzte Ziffer holen, addieren, abschneiden. Wiederhole, bis nichts mehr übrig ist.',
+    why:'MOD 10 und DIV 10 zerlegen eine Zahl Ziffer für Ziffer. Dasselbe Muster steckt in Prüfziffern, in der Ziffernumkehr und mit 2 statt 10 in der Umrechnung ins Binärsystem. MOD bindet wie * und / stärker als +, die Klammern um zahl MOD 10 sind also optional. Prüfe manuell mit einem Trockenlauf für 4712: Die Zeilen lauten 2/471, 3/47, 10/4, 14/0.'}
+,
+  {id:'pseudocode-x5',modules:['m3'],lesson:'m3-l2',level:'mittel',type:'write',language:'pseudocode',rows:14,
+    title:'Lieferzeiten mit Bubble-Sort ordnen',
+    text:'Die Einkaufsabteilung will ihre Lieferanten nach Lieferzeit in Tagen aufsteigend sehen. Der Bubble-Sort für werte[0] bis werte[n - 1] verliert beim Tauschen Werte und liest in der inneren Schleife über das Listenende hinaus. Repariere ihn und lass die innere Schleife in jedem Durchlauf um eins kürzer laufen.',
+    details:['Ein Tausch braucht eine Hilfsvariable temp: erst sichern, dann überschreiben, dann zurückschreiben.','j + 1 muss ein gültiger Index bleiben. Nach jedem Durchlauf steht ein weiteres großes Element am Ende fest: innere Grenze n - durchlauf - 1.','Die äußere Schleife bleibt FUER durchlauf VON 1 BIS n - 1 TUE.'],
+    starter:L('FUER durchlauf VON 1 BIS n - 1 TUE','  FUER j VON 0 BIS n - 1 TUE','    WENN werte[j] > werte[j + 1] DANN','      werte[j] <- werte[j + 1]','      werte[j + 1] <- werte[j]','    ENDEWENN','  ENDEFUER','ENDEFUER'),
+    rules:[
+      need('äußere Schleife FUER durchlauf VON 1 BIS n - 1',/FUER\s+durchlauf\s+VON\s+1\s+BIS\s+n\s*-\s*1\s+TUE/),
+      need('innere Grenze n - durchlauf - 1',/FUER\s+j\s+VON\s+0\s+BIS\s+n\s*-\s*(?:durchlauf\s*-\s*1|1\s*-\s*durchlauf|\(\s*durchlauf\s*\+\s*1\s*\))\s+TUE/,/FUER\s+j\b/),
+      need('vergleicht Nachbarn für aufsteigende Ordnung',/WENN\s+(?:werte\s*\[\s*j\s*\]\s*>\s*werte\s*\[\s*j\s*\+\s*1\s*\]|werte\s*\[\s*j\s*\+\s*1\s*\]\s*<\s*werte\s*\[\s*j\s*\])\s+DANN/),
+      need('Tausch über eine Hilfsvariable',/(\w+)\s*(?:<-|←|:=)\s*werte\s*\[\s*j\s*\]\s+werte\s*\[\s*j\s*\]\s*(?:<-|←|:=)\s*werte\s*\[\s*j\s*\+\s*1\s*\]\s+werte\s*\[\s*j\s*\+\s*1\s*\]\s*(?:<-|←|:=)\s*\1\b|(\w+)\s*(?:<-|←|:=)\s*werte\s*\[\s*j\s*\+\s*1\s*\]\s+werte\s*\[\s*j\s*\+\s*1\s*\]\s*(?:<-|←|:=)\s*werte\s*\[\s*j\s*\]\s+werte\s*\[\s*j\s*\]\s*(?:<-|←|:=)\s*\2\b/,/WENN\s+werte/),
+      bad(/werte\s*\[\s*j\s*\]\s*(?:<-|←|:=)\s*werte\s*\[\s*j\s*\+\s*1\s*\]\s+werte\s*\[\s*j\s*\+\s*1\s*\]\s*(?:<-|←|:=)\s*werte\s*\[\s*j\s*\]/,'Nach der ersten Zeile steht in beiden Feldern derselbe Wert. Sichere werte[j] vorher in temp.'),
+      bad(/FUER\s+j\s+VON\s+0\s+BIS\s+n\s*(?:-\s*1\s*)?TUE/,'Bei j = n - 1 liest werte[j + 1] die Position n, die es nicht gibt.'),
+      bad(/WENN\s+werte\s*\[\s*j\s*\]\s*<\s*werte\s*\[\s*j\s*\+\s*1\s*\]/,'Mit < wandert der kleinste Wert nach hinten: Die Liste wird absteigend sortiert.')
+    ],
+    solution:L('FUER durchlauf VON 1 BIS n - 1 TUE','  FUER j VON 0 BIS n - durchlauf - 1 TUE','    WENN werte[j] > werte[j + 1] DANN','      temp <- werte[j]','      werte[j] <- werte[j + 1]','      werte[j + 1] <- temp','    ENDEWENN','  ENDEFUER','ENDEFUER'),
+    hint:'Spiel den Tausch mit werte[j] = 9 und werte[j + 1] = 4 durch. Was steht nach der ersten Zuweisung in beiden Feldern?',
+    why:'Ohne Hilfsvariable überschreibt die erste Zuweisung einen Wert endgültig. Die verkürzte innere Schleife spart Vergleiche: bei n = 5 sind es 4 + 3 + 2 + 1 = 10 statt (n - 1)² = 16. Beide Varianten bleiben O(n²). Prüfe manuell mit einem Trockenlauf für werte = [9, 4, 7, 2]: Nach Durchlauf 1 steht 9 am Ende, nach Durchlauf 3 lautet die Liste [2, 4, 7, 9], gezählt sind 6 Vergleiche.'},
+  {id:'pseudocode-x6',modules:['m3'],lesson:'m3-l4',level:'mittel',type:'write',language:'pseudocode',rows:9,
+    title:'Dosenpyramide rekursiv zählen',
+    text:'Im Supermarkt wird eine Dosenpyramide aufgebaut: Die unterste Reihe hat n Dosen, jede Reihe darüber eine weniger, die oberste eine. Die Funktion dosen(n) soll die Gesamtzahl liefern. Sie stürzt aber mit einem Stack Overflow ab. Ergänze, was fehlt.',
+    details:['Eine Rekursion braucht eine Abbruchbedingung, die vor dem rekursiven Aufruf geprüft wird. Für n = 0 gibt es keine Dosen.','Rückgabe in der Kursschreibweise: GIB wert ZURUECK. Der Rekursionsschritt n + dosen(n - 1) bleibt.','Prüfe mit n = 4: Erwartet wird 10.'],
+    starter:L('FUNKTION dosen(n)','  GIB n + dosen(n - 1) ZURUECK','ENDEFUNKTION'),
+    rules:[
+      need('Abbruchbedingung vor dem rekursiven Aufruf',/WENN\s+n\s*(?:=\s*0|<=\s*0|<\s*1)\s+DANN\s+(?:GIB\s+0\s+ZURUECK|RUECKGABE\s+0|RETURN\s+0)\b[\s\S]*\bdosen\s*\(\s*n\s*-\s*1\s*\)|WENN\s+n\s*(?:=\s*1|<=\s*1|<\s*2)\s+DANN\s+(?:GIB\s+n\s+ZURUECK|RUECKGABE\s+n|RETURN\s+n)\b[\s\S]*\bdosen\s*\(\s*n\s*-\s*1\s*\)/,/FUNKTION\b/),
+      need('Rekursionsschritt n + dosen(n - 1)',/(?:GIB|RUECKGABE|RETURN)\s+(?:n\s*\+\s*dosen\s*\(\s*n\s*-\s*1\s*\)|dosen\s*\(\s*n\s*-\s*1\s*\)\s*\+\s*n)/),
+      need('ENDEWENN und ENDEFUNKTION',/ENDEWENN[\s\S]*ENDEFUNKTION/),
+      bad(/(?<!FUNKTION\s+)\bdosen\s*\(\s*n\s*(?:\+\s*1\s*)?\)/,'Der Aufruf muss das Problem verkleinern. Mit n oder n + 1 wird die Abbruchbedingung nie erreicht.'),
+      bad(/WENN\s+n\s*(?:=|<=)\s*1\s+DANN\s+(?:GIB\s+0\s+ZURUECK|RUECKGABE\s+0|RETURN\s+0)\b/,'Eine Reihe mit einer Dose zählt 1, nicht 0. Sonst fehlt die oberste Dose.'),
+      bad(/\bSOLANGE\b|\bFUER\b/,'Gefragt ist die rekursive Lösung, keine Schleife.')
+    ],
+    solution:L('FUNKTION dosen(n)','  WENN n = 0 DANN','    GIB 0 ZURUECK','  ENDEWENN','  GIB n + dosen(n - 1) ZURUECK','ENDEFUNKTION'),
+    hint:'Wann muss die Funktion nicht mehr weiterfragen? Schreib genau diesen Fall vor den Aufruf von dosen(n - 1).',
+    why:'Jeder Aufruf legt einen neuen Stack-Frame an. Ohne Basisfall ruft sich dosen immer weiter auf, über 0 hinaus ins Negative, bis der Stack voll ist. Gerechnet wird erst auf dem Rückweg: 0, dann 1, 3, 6, 10. Prüfe manuell mit einem Trockenlauf für n = 4 in zwei Spalten (Abstieg, Rückgabe): Es gibt fünf Aufrufe, dosen(4) bis dosen(0).'},
+  {id:'pseudocode-x7',modules:['m4'],lesson:'m4-l2',level:'mittel',type:'write',language:'pseudocode',rows:16,
+    title:'Durchschnitt der Verkaufstage reparieren',
+    text:'Ein Café wertet die Tagesgewinne der Woche aus. Der Algorithmus soll den Durchschnitt nur der Tage mit Gewinn (Wert größer als 0) ausgeben. Gibt es keinen solchen Tag, soll er 0 ausgeben. Mit werte = [4, 0, -2, 8] gibt er 3 statt 6 aus und stürzt bei einer leeren Liste ab. Finde die drei Fehler.',
+    details:['Ein Tag mit 0 ist kein Gewinntag.','anzahl darf nur die Tage zählen, die auch in summe eingehen.','Ohne Gewinntag ist anzahl = 0. Die Division braucht vorher eine Prüfung.'],
+    starter:L('summe <- 0','anzahl <- 0','FUER i VON 0 BIS n - 1 TUE','  WENN werte[i] >= 0 DANN','    summe <- summe + werte[i]','  ENDEWENN','  anzahl <- anzahl + 1','ENDEFUER','AUSGABE summe / anzahl'),
+    rules:[
+      need('nur Werte größer als 0',/WENN\s+(?:werte\s*\[\s*i\s*\]\s*>\s*0|0\s*<\s*werte\s*\[\s*i\s*\])\s+DANN/,/WENN\s+werte/),
+      need('anzahl wird nur im WENN-Zweig erhöht',/WENN\s+[^\n]*werte\s*\[\s*i\s*\][^\n]*DANN(?:(?!ENDEWENN)[\s\S])*\banzahl\s*(?:<-|←|:=)\s*anzahl\s*\+\s*1\b/,/\banzahl\s*(?:<-|←|:=)\s*anzahl/),
+      need('summe <- summe + werte[i]',/\bsumme\s*(?:<-|←|:=)\s*summe\s*\+\s*werte\s*\[\s*i\s*\]/),
+      need('Prüfung auf anzahl = 0 vor der Division',/WENN\s+anzahl\s*(?:=\s*0|>\s*0|<>\s*0|!=\s*0|>=\s*1)\s+DANN[\s\S]*AUSGABE\s+summe\s*\/\s*anzahl\b[\s\S]*ENDEWENN/,/AUSGABE\s+summe/),
+      need('Ausgabe 0, wenn es keinen Gewinntag gibt',/AUSGABE\s+0\b/,/AUSGABE\s+summe/),
+      bad(/werte\s*\[\s*i\s*\]\s*>=\s*0\b/,'0 ist kein Gewinn. Mit >= 0 zählt der Tag ohne Gewinn mit.'),
+      bad(/ENDEWENN\s+anzahl\s*(?:<-|←|:=)\s*anzahl\s*\+\s*1\b/,'Hier zählt anzahl jeden Tag, auch die, die nicht in summe stehen.'),
+      bad(/^AUSGABE\s+summe\s*\/\s*anzahl\b/m,'Ohne Prüfung teilt der Algorithmus bei keinem Gewinntag durch 0.',/WENN\s+anzahl\b/)
+    ],
+    solution:L('summe <- 0','anzahl <- 0','FUER i VON 0 BIS n - 1 TUE','  WENN werte[i] > 0 DANN','    summe <- summe + werte[i]','    anzahl <- anzahl + 1','  ENDEWENN','ENDEFUER','WENN anzahl = 0 DANN','  AUSGABE 0','SONST','  AUSGABE summe / anzahl','ENDEWENN'),
+    hint:'Mach mit [4, 0, -2, 8] eine Tabelle mit i, werte[i], summe und anzahl. Welche Zeilen sollten summe und anzahl gar nicht verändern?',
+    why:'Die drei Fehler gehören zu den Klassikern der Fehlersuche: falscher Vergleichsoperator, Zähler an der falschen Stelle und eine fehlende Prüfung vor der Division. Die Korrektur erklärt das Symptom: 12 / 4 = 3 wird zu 12 / 2 = 6. Prüfe manuell mit einem Trockenlauf für [4, 0, -2, 8] (Ausgabe 6), für [0, -1] und für eine leere Liste mit n = 0 (jeweils Ausgabe 0).'}
+];
+W.add('pseudocode',tasks_pseudocode);
+W.order('pseudocode');
 })();

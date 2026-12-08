@@ -48,34 +48,54 @@ test('Werkstattdaten werden je Spur erst beim Umschalten geladen',async({page})=
 test('Spuren ohne geführte Aufgaben öffnen direkt die Werkstatt',async({page})=>{
   await page.goto('/');await page.waitForFunction(()=>window.RP_APP_READY);
   await page.evaluate(()=>{rpChoosePath('all');rpPracticeStart('docker');});
-  await expect(page.getByRole('heading',{level:2,name:'Gehärtetes Multi-Stage-Dockerfile'})).toBeVisible();
+  await page.waitForFunction(()=>rpPractice.mode==='werkstatt'&&!!rpPracticeTask());
+  await expect(page.getByRole('heading',{level:2,name:await page.evaluate(()=>RP_WORKSHOP.docker[0].title)})).toBeVisible();
   await expect(page.getByRole('heading',{level:1,name:'Geführte Codewerkstatt'})).toBeVisible();
   await expect(page.locator('.gp-module:not(.gp-lesson):not(.gp-video)')).toContainText('Docker');
 });
 
-test('Jede Musterlösung der Werkstatt besteht und zeigt keine rote Markierung',async({page})=>{
-  test.setTimeout(420000);
+// Alle Werkstattspuren; der erste Test hält die Liste mit den Daten synchron, je Spur läuft ein eigener Test (parallel, eigenes Zeitlimit).
+const WORKSHOP_TRACKS=['javascript','apis','mcp','mariadb','php','html','typescript','css','laravel','vue','java','abap','sql','git','pseudocode','ap1','node','linux','python','docker','cicd','websec'];
+
+test('Werkstatt hat genau die erwarteten Spuren und mindestens 380 Aufgaben',async({page})=>{
   await loadAllTracks(page);
-  const tracks=await page.evaluate(()=>Object.entries(window.RP_WORKSHOP).map(([id,tasks])=>[id,tasks.map(t=>t.type)]));
-  expect(tracks).toHaveLength(21);
-  let total=0;
-  for(const [id,types] of tracks){
-    expect(types.length,id).toBeGreaterThanOrEqual(1);
-    await page.evaluate(async id=>{rpPractice.track=id;rpPractice.index=0;rpPractice.feedback='';rpPractice.mode='werkstatt';renderContent();},id);
-    for(let i=0;i<types.length;i++){
-      total++;
-      await selectTask(page,i);
-      const solution=await page.evaluate(()=>rpPracticeTask().solution);
-      await editor(page).fill(solution);
-      await check(page);
-      const expected=types[i]==='run'?'Die sichtbaren Tests':'Alle Anforderungen sind erfüllt';
-      await expect(page.locator('.gp-feedback'),id+'#'+i).toContainText(expected,{timeout:8000});
-      await expect(page.locator('mark.gp-err'),id+'#'+i).toHaveCount(0);
-      await expect(page.locator('.gp-req-bad'),id+'#'+i).toHaveCount(0);
+  const counts=await page.evaluate(()=>Object.fromEntries(Object.entries(window.RP_WORKSHOP).map(([id,tasks])=>[id,tasks.length])));
+  expect(Object.keys(counts).sort()).toEqual([...WORKSHOP_TRACKS].sort());
+  for(const id of WORKSHOP_TRACKS)expect(counts[id],id).toBeGreaterThanOrEqual(1);
+  expect(Object.values(counts).reduce((a,b)=>a+b,0)).toBeGreaterThanOrEqual(380);
+});
+
+for(const id of WORKSHOP_TRACKS)test('Jede Musterlösung der Spur '+id+' besteht und zeigt keine rote Markierung',async({page})=>{
+  test.setTimeout(240000);
+  await page.goto('/');await page.waitForFunction(()=>window.RP_APP_READY);
+  await page.evaluate(async id=>{rpChoosePath('all');rpPracticeStart('javascript');await rpPracticeSetMode('werkstatt');await rpPracticeLoadWorkshop(id);
+    rpPractice.track=id;rpPractice.index=0;rpPractice.feedback='';rpPractice.mode='werkstatt';renderContent();},id);
+  const types=await page.evaluate(id=>window.RP_WORKSHOP[id].map(t=>t.type),id);
+  for(let i=0;i<types.length;i++){
+    await selectTask(page,i);
+    if(types[i]==='gap'){
+      // Rechen- und Zuordnungsaufgaben: jede Lücke mit der Musterantwort füllen.
+      const answers=await page.evaluate(()=>rpPracticeTask().answers.map(a=>a[0]));
+      for(let k=0;k<answers.length;k++){
+        const field=page.locator('[data-rp-gap="'+k+'"]');
+        if(await field.evaluate(el=>el.tagName==='SELECT'))await field.selectOption(answers[k]);else await field.fill(answers[k]);
+      }
+      await page.evaluate(()=>document.querySelectorAll('.levelup').forEach(el=>el.remove()));
+      await page.getByRole('button',{name:'Antworten prüfen'}).click();
+      await expect(page.locator('.gp-feedback'),id+'#'+i).toContainText('Richtig.');
+      await expect(page.locator('[data-rp-gap][aria-invalid="true"]'),id+'#'+i).toHaveCount(0);
       await expect(page.locator('#gpWin'),id+'#'+i).toContainText('Aufgabe gelöst');
+      continue;
     }
+    const solution=await page.evaluate(()=>rpPracticeTask().solution);
+    await editor(page).fill(solution);
+    await check(page);
+    const expected=types[i]==='run'?'Die sichtbaren Tests':'Alle Anforderungen sind erfüllt';
+    await expect(page.locator('.gp-feedback'),id+'#'+i).toContainText(expected,{timeout:8000});
+    await expect(page.locator('mark.gp-err'),id+'#'+i).toHaveCount(0);
+    await expect(page.locator('.gp-req-bad'),id+'#'+i).toHaveCount(0);
+    await expect(page.locator('#gpWin'),id+'#'+i).toContainText('Aufgabe gelöst');
   }
-  expect(total).toBeGreaterThanOrEqual(107);
 });
 
 test('Falscher Starttext besteht nie, Pflichtfelder und Lektionsbezug stimmen, jedes Codemodul hat eine Aufgabe',async({page})=>{
@@ -85,8 +105,15 @@ test('Falscher Starttext besteht nie, Pflichtfelder und Lektionsbezug stimmen, j
     for(const [id,tasks] of Object.entries(window.RP_WORKSHOP))for(const t of tasks){
       if(ids.has(t.id))bad.push('doppelte ID '+t.id);ids.add(t.id);
       if(t.type==='write'&&rpEvaluate(t,t.starter).ok)bad.push('Starter besteht: '+t.id);
-      for(const f of ['title','text','hint','why','solution','details','modules','lesson','language'])if(!t[f]||(Array.isArray(t[f])&&!t[f].length))bad.push('Feld '+f+' fehlt: '+t.id);
-      if(!(t.rules||[]).some(r=>r.kind==='forbidden'))bad.push('keine Verbotsregel: '+t.id);
+      const gap=t.type==='gap';
+      for(const f of ['title','text','hint','why','solution','details','modules','lesson',gap?'answers':'language'])if(!t[f]||(Array.isArray(t[f])&&!t[f].length))bad.push('Feld '+f+' fehlt: '+t.id);
+      if(gap){
+        // Leere Antworten bestehen nie, die Musterantworten immer, und jede Lücke [[i]] hat genau eine Antwortliste.
+        if(rpGapResults(t,t.answers.map(()=>'')).some(Boolean))bad.push('leere Antwort besteht: '+t.id);
+        if(!rpGapResults(t,t.answers.map(a=>a[0])).every(Boolean))bad.push('Musterantwort fällt durch: '+t.id);
+        if((t.code.match(/\[\[\d+\]\]/g)||[]).length!==t.answers.length)bad.push('Lücken passen nicht zu answers: '+t.id);
+        (t.choices||[]).forEach((c,i)=>{if(c&&!t.answers[i].every(a=>c.includes(a)))bad.push('Antwort nicht in Auswahl: '+t.id+'#'+i);});
+      }else if(!(t.rules||[]).some(r=>r.kind==='forbidden'))bad.push('keine Verbotsregel: '+t.id);
       if(t.lesson&&!lessonById(t.lesson))bad.push('Lektion '+t.lesson+' für '+t.id);
       (t.modules||[]).forEach(m=>{modules.add(m);if(!rpCatalog.modules.some(x=>x.id===m))bad.push('Modul '+m+' unbekannt: '+t.id);});
     }
@@ -147,6 +174,7 @@ test('Strukturfehler (Klammern, Anführungszeichen, Tags) werden markiert',async
 
 test('Rote Markierung liegt exakt auf der Textzeile des Editors',async({page})=>{
   await openWorkshop(page,'git');
+  await selectTaskId(page,'git-w1');
   await editor(page).fill('git switch -c feature/lernplan\ngit status\ngit add .\ngit commit -m "x"');
   await check(page);
   const geometry=await page.evaluate(()=>{
