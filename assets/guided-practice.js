@@ -145,7 +145,7 @@ function rpPracticeGo(index){
 }
 function rpPracticeStoreDraft(){
   var key=rpPracticeKey(),editor=document.getElementById('rpCodeEditor');
-  if(editor){rpPractice.drafts[key]=editor.value;rpEditorSync();}
+  if(editor){rpPractice.drafts[key]=editor.value;rpEditorSync();rpLiveSchedule();}
   var inputs=document.querySelectorAll('[data-rp-gap]');if(inputs.length){rpPractice.answers[key]=Array.from(inputs).map(function(x){return x.value;});delete rpPractice.gapBad[key];inputs.forEach(function(x){x.removeAttribute('aria-invalid');x.classList.remove('gp-bad');});}
   /* Jede Änderung nach dem Erfolg nimmt das Erfolgsfeld wieder weg: Es gilt nur für genau diesen Stand. */
   var won=rpPractice.won[key];
@@ -339,7 +339,7 @@ function rpEvaluate(task,code){
       var anchor=rpRuleRegex(rule.anchor).exec(scan.masked);
       if(anchor){
         var lineStart=scan.masked.lastIndexOf('\n',anchor.index)+1,lineEnd=scan.masked.indexOf('\n',anchor.index);
-        diags.push({start:lineStart,end:lineEnd<0?scan.masked.length:lineEnd,msg:rule.message});
+        diags.push({start:lineStart,end:lineEnd<0?scan.masked.length:lineEnd,msg:rule.message,required:true});
       }
     }
     checks.push({rule:rule,ok:ok});
@@ -349,17 +349,41 @@ function rpEvaluate(task,code){
 }
 
 /* ---------- Editor mit roter Markierung ---------- */
-function rpMirrorHtml(code,diags){
-  var pos=0;
-  return code.split('\n').map(function(line,index){
+/* Farbige Abschnitte nach dem Tokyo-Night-Tokenizer der Lektionen (RB_TN, rbSprache): Liste von {s,e,cls} über den ganzen Code. */
+function rpCodeTokens(code,language){
+  if(typeof RB_TN==='undefined'||typeof rbSprache!=='function')return [];
+  var def=RB_TN[rbSprache(language)]||RB_TN.text;if(!def)return [];
+  if(!def.re)def.re=new RegExp(def.regeln.map(function(r){return '('+r[1].source+')';}).join('|'),def.flags);
+  var re=def.re,out=[],m;re.lastIndex=0;
+  while((m=re.exec(code))!==null){
+    if(m[0]===''){re.lastIndex++;continue;}
+    var k=1;while(k<m.length&&m[k]===undefined)k++;
+    out.push({s:m.index,e:m.index+m[0].length,cls:'tn-'+def.regeln[k-1][0]});
+  }
+  return out;
+}
+function rpMirrorHtml(code,diags,language){
+  var tokens=language?rpCodeTokens(code,language):[],ti=0,pos=0;
+  /* Text von a bis b mit Farbspans ausgeben; Token, die über Zeilen- oder Markierungsgrenzen reichen, werden dort geteilt. */
+  function colored(a,b){
+    var html='',cursor=a;
+    while(ti<tokens.length&&tokens[ti].e<=a)ti++;
+    for(var j=ti;j<tokens.length&&tokens[j].s<b;j++){
+      var ts=Math.max(tokens[j].s,cursor),te=Math.min(tokens[j].e,b);
+      if(te<=ts)continue;
+      html+=esc(code.slice(cursor,ts))+'<span class="'+tokens[j].cls+'">'+esc(code.slice(ts,te))+'</span>';cursor=te;
+    }
+    return html+esc(code.slice(cursor,b));
+  }
+  return code.split('\n').map(function(line){
     var s=pos,e=pos+line.length,html='',cursor=s,bad=false;
     pos=e+1;
     diags.forEach(function(d){
       var a=Math.max(d.start,s),b=Math.min(d.end,e);
       if(d.start<=e&&d.end>s)bad=true;
-      if(b>a&&a>=cursor){html+=esc(code.slice(cursor,a))+'<mark class="gp-err">'+esc(code.slice(a,b))+'</mark>';cursor=b;}
+      if(b>a&&a>=cursor){html+=colored(cursor,a)+'<mark class="gp-err">'+colored(a,b)+'</mark>';cursor=b;}
     });
-    html+=esc(code.slice(cursor,e));
+    html+=colored(cursor,e);
     return '<span class="gp-ln'+(bad?' gp-ln-err':'')+'">'+(html||'​')+'</span>';
   }).join('');
 }
@@ -384,23 +408,66 @@ function rpChecklistHtml(task,result){
     return '<li class="gp-req-'+(check?(check.ok?'ok':'bad'):'open')+'" style="--i:'+index+'"><span aria-hidden="true">'+(check?(check.ok?'✓':'✗'):'○')+'</span> '+esc(rule.label)+'<span class="gp-sr"> – '+state+'</span></li>';
   }).join('')+'</ul>';
 }
+/* Syntaxfehler (Zeile/Spalte aus der Sandbox) als Markierung über den Rest der Zeile. */
+function rpExtraDiag(code,extra){
+  var offset=0,lines=code.split('\n');for(var i=0;i<extra.line-1&&i<lines.length;i++)offset+=lines[i].length+1;
+  var lineText=lines[Math.max(0,Math.min(lines.length,extra.line)-1)]||'';
+  var from=extra.col?Math.min(offset+extra.col-1,offset+lineText.length):offset+(lineText.length-lineText.trimStart().length);
+  return {start:from,end:Math.max(from+1,offset+lineText.length),msg:extra.message};
+}
+function rpSyntaxMessage(message){return String(message).replace(/^.*?Failed to execute '[^']*' on '[^']*':\s*/,'').replace(/^SyntaxError:\s*/,'');}
+/* Nur parsen, nie ausführen: eigener Sandbox-Frame je Prüfung, Antwort nur mit passendem Token. */
+function rpSyntaxCheck(code){
+  return new Promise(function(resolve){
+    var token=crypto.randomUUID(),frame=document.createElement('iframe'),timer;
+    var done=function(value){window.removeEventListener('message',onMessage);clearTimeout(timer);frame.remove();resolve(value);};
+    var onMessage=function(event){if(event.source===frame.contentWindow&&event.data?.token===token&&event.data.type==='rp-practice-syntax')done(event.data.error||null);};
+    frame.sandbox='allow-scripts';frame.hidden=true;frame.src='assets/guided-sandbox.html';frame.title='Isolierte Syntaxprüfung';
+    window.addEventListener('message',onMessage);timer=setTimeout(function(){done(null);},3000);
+    frame.onload=function(){frame.contentWindow.postMessage({type:'syntax',token:token,code:code},'*');};
+    document.body.appendChild(frame);
+  });
+}
+/* Live-Prüfung beim Tippen, kurz nach der letzten Eingabe: Strukturfehler, verbotene Muster und bei ausführbaren Aufgaben Syntaxfehler.
+   Fehlende Pflichtteile meldet erst „Prüfen“, sonst wäre jeder halbfertige Stand rot. */
+var rpLiveTimer=null;
+function rpLiveSchedule(){
+  clearTimeout(rpLiveTimer);
+  var key=rpPracticeKey();
+  rpLiveTimer=setTimeout(async function(){
+    var editor=document.getElementById('rpCodeEditor'),task=rpPracticeTask();
+    if(!editor||!task||rpPracticeKey()!==key)return;
+    var code=editor.value,diags=rpEvaluate(task,code).diags.filter(function(d){return !d.required;});
+    rpPractice.live={key:key,code:code,diags:diags,syntax:null};rpEditorSync();
+    if(task.type!=='run'||diags.length)return;
+    var error=await rpSyntaxCheck(code);
+    if(!error||!rpPractice.live||rpPractice.live.code!==code||rpPracticeKey()!==key)return;
+    rpPractice.live.syntax=rpExtraDiag(code,{line:error.line,col:error.col,message:'Syntaxfehler: '+rpSyntaxMessage(error.message)});
+    rpEditorSync();
+  },600);
+}
 function rpEditorSync(){
   var editor=document.getElementById('rpCodeEditor'),mirror=document.getElementById('rpMirror');
   if(!editor||!mirror)return;
   var task=rpPracticeTask(),key=rpPracticeKey(),result=rpPractice.result[key];
+  var live=rpPractice.live&&rpPractice.live.key===key&&rpPractice.live.code===editor.value?rpPractice.live:null;
+  var shown=result;
   if(result&&task){
     /* Nach der ersten Prüfung markiert der Editor Strukturfehler und Regelverstöße schon beim Tippen. */
-    var live=rpEvaluate(task,editor.value),extra=result.extra&&result.extraCode===editor.value?result.extra:null;
-    if(extra){live.diags.push(extra);live.diags.sort(function(a,b){return a.start-b.start;});}
-    else result.extra=null;
-    result.diags=live.diags;result.checks=live.checks;result.ok=live.ok&&!extra&&result.testsOk!==false;
+    var now=rpEvaluate(task,editor.value),extra=result.extra&&result.extraCode===editor.value?result.extra:(live&&live.syntax);
+    if(extra){now.diags.push(extra);now.diags.sort(function(a,b){return a.start-b.start;});}
+    if(!(result.extra&&result.extraCode===editor.value))result.extra=null;
+    result.diags=now.diags;result.checks=now.checks;result.ok=now.ok&&!extra&&result.testsOk!==false;
+  }else if(live){
+    var liveDiags=live.diags.concat(live.syntax?[live.syntax]:[]);
+    shown=liveDiags.length?{diags:liveDiags,ok:false}:null;
   }
-  mirror.innerHTML=rpMirrorHtml(editor.value,result?result.diags:[]);
+  mirror.innerHTML=rpMirrorHtml(editor.value,shown?shown.diags:[],task&&(task.language||(task.type==='run'?'javascript':'')));
   var diag=document.getElementById('gpDiag'),list=document.getElementById('gpChecklist');
-  if(diag)diag.innerHTML=rpDiagHtml(editor.value,result);
+  if(diag)diag.innerHTML=rpDiagHtml(editor.value,shown);
   if(list&&task)list.innerHTML=rpChecklistHtml(task,result);
   mirror.scrollTop=editor.scrollTop;mirror.scrollLeft=editor.scrollLeft;
-  editor.setAttribute('aria-invalid',result&&result.diags.length?'true':'false');
+  editor.setAttribute('aria-invalid',shown&&shown.diags.length?'true':'false');
 }
 function rpEditorJump(start,end){
   var editor=document.getElementById('rpCodeEditor');if(!editor)return;
@@ -513,10 +580,7 @@ async function rpPracticeRun(task){
   var finish=function(extra,testsOk){
     var result=rpEvaluate(task,code);
     if(extra){
-      var offset=0,lines=code.split('\n');for(var i=0;i<extra.line-1&&i<lines.length;i++)offset+=lines[i].length+1;
-      var lineText=lines[Math.max(0,Math.min(lines.length,extra.line)-1)]||'';
-      var from=extra.col?Math.min(offset+extra.col-1,offset+lineText.length):offset+(lineText.length-lineText.trimStart().length);
-      result.extra={start:from,end:Math.max(from+1,offset+lineText.length),msg:extra.message};result.extraCode=code;
+      result.extra=rpExtraDiag(code,extra);result.extraCode=code;
       result.diags.push(result.extra);
       result.diags.sort(function(a,b){return a.start-b.start;});
     }
@@ -537,7 +601,7 @@ async function rpPracticeRun(task){
         }
         /* Syntaxfehler: genaue Stelle im Editor markieren, nichts ausführen. */
         clean();rpPractice.busy=false;rpPracticeStop=null;
-        finish({line:data.error.line,col:data.error.col,message:'Syntaxfehler: '+data.error.message},false);
+        finish({line:data.error.line,col:data.error.col,message:'Syntaxfehler: '+rpSyntaxMessage(data.error.message)},false);
         rpPractice.feedback='Der Code lässt sich nicht lesen (Syntaxfehler in Zeile '+data.error.line+', rot markiert). Tipp: '+task.hint;
         if(state.currentId==='guided')renderContent();
         return;

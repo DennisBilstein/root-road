@@ -20,17 +20,20 @@
 .gp-details li{margin-bottom:4px}
 .gp-note{font-size:.84rem;color:var(--text-dim)}
 
-/* Editor: durchsichtiges Textfeld über einem Spiegel, der die roten Markierungen zeichnet. Beide teilen Schrift, Abstand und Scrollposition. */
+/* Editor: durchsichtiges Textfeld über einem Spiegel, der den Code in Tokyo-Night-Farben und die roten Markierungen zeichnet.
+   Beide teilen Schrift, Abstand und Scrollposition; sichtbar sind nur Cursor und Auswahl des Textfelds. */
 .gp-editor{--gp-gutter:3.2rem;--gp-pad:14px}
 .gp-ed{display:grid;position:relative}
 .gp-ed>*{grid-area:1/1}
 .gp-ed textarea,.gp-ed-mirror{box-sizing:border-box;margin:0;padding:var(--gp-pad) var(--gp-pad) var(--gp-pad) calc(var(--gp-gutter) + var(--gp-pad));font:14px/1.7 var(--mono);font-variant-ligatures:none;tab-size:2;letter-spacing:0;white-space:pre;overflow-wrap:normal;word-break:normal}
-.gp-ed textarea{width:100%;min-height:240px;resize:vertical;overflow:auto;background:transparent;color:var(--code-text);caret-color:var(--code-text);border:1px solid var(--border-strong);border-radius:6px;position:relative;z-index:1}
-.gp-ed-mirror{background:var(--code-bg);border:1px solid transparent;border-radius:6px;overflow:hidden;pointer-events:none;color:transparent;counter-reset:gp-line}
+.gp-ed textarea{width:100%;min-height:240px;resize:vertical;overflow:auto;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--code-text);border:1px solid var(--border-strong);border-radius:6px;position:relative;z-index:1}
+.gp-ed textarea::selection{background:rgba(122,162,247,.35)}
+.gp-ed-mirror{background:var(--code-bg);border:1px solid transparent;border-radius:6px;overflow:hidden;pointer-events:none;color:var(--code-text);counter-reset:gp-line}
 .gp-ln{display:block;position:relative}
 .gp-ln::before{counter-increment:gp-line;content:counter(gp-line);position:absolute;inset-inline-start:calc(-1 * var(--gp-gutter));width:calc(var(--gp-gutter) - 12px);text-align:end;color:var(--code-dim);font-size:.85em}
 .gp-ln-err::before{color:#ff8a84;font-weight:700}
-.gp-err{color:transparent;background:rgba(240,116,110,.3);border-radius:2px;text-decoration:underline wavy #ff8a84;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.gp-err,.gp-err [class^=tn-]{color:#ff7a93}
+.gp-err{background:rgba(240,116,110,.3);border-radius:2px;text-decoration:underline wavy #ff8a84;text-decoration-thickness:1.5px;text-underline-offset:3px}
 .gp-ed textarea[aria-invalid=true]{border-color:#ff8a84}
 .gp-ed textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 

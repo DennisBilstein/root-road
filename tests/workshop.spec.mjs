@@ -133,6 +133,22 @@ test('Syntaxfehler in JavaScript wird in der richtigen Zeile rot markiert',async
   expect(marked.join('|')).toContain('const = 5;');
 });
 
+test('Fehler werden schon beim Tippen rot markiert, ohne auf Prüfen zu klicken',async({page})=>{
+  await openWorkshop(page,'javascript');
+  await selectTaskId(page,'js-w1');
+  // Syntaxfehler: kommt aus der Sandbox, nur geparst, nicht ausgeführt
+  await editor(page).fill('function summarize(entries) {\n  const = 5;\n  return [];\n}');
+  await expect(page.locator('#gpDiag')).toContainText('Syntaxfehler: Unexpected token',{timeout:5000});
+  expect(await page.locator('.gp-ln-err').allTextContents()).toEqual([expect.stringContaining('const = 5;')]);
+  // Korrigiert: Markierung verschwindet; fehlende Pflichtteile meldet erst „Prüfen“
+  await editor(page).fill('function summarize(entries) {\n  return [];\n}');
+  await expect(page.locator('mark.gp-err')).toHaveCount(0,{timeout:5000});
+  // Strukturfehler in einer Regel-Aufgabe
+  await openWorkshop(page,'html');
+  await editor(page).fill('<p>Hallo\n<div>x</p>');
+  await expect(page.locator('mark.gp-err').first()).toHaveText('</p>',{timeout:5000});
+});
+
 test('Laufzeitfehler zeigt die Zeile im Lernercode, nicht im Wrapper',async({page})=>{
   await openWorkshop(page,'javascript');
   await selectTaskId(page,'js-w1');
